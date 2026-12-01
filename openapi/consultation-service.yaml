@@ -1,0 +1,1105 @@
+openapi: 3.1.0
+info:
+  title: SaludConecta – Clinical Consultation & Continuity
+  version: 1.0.0
+  description: Búsqueda, resumen, historial, resultados, documentos, referencias, asistente y glosario.
+servers:
+- url: http://localhost:8080
+  description: API Gateway (rutas /api/v1)
+- url: http://localhost:5104
+  description: Servicio directo (incluye /internal/v1)
+security:
+- bearerAuth: []
+paths:
+  /api/v1/patients/search:
+    get:
+      summary: Buscar paciente por documento
+      operationId: getPatientsSearch
+      tags:
+      - Consultation
+      description: 'Devuelve found=false si no existe. Nunca devuelve datos clínicos.
+
+
+        Roles: PROFESSIONAL. Trazabilidad: US015, RF-05.'
+      parameters:
+      - name: documentType
+        in: query
+        required: true
+        schema:
+          $ref: '#/components/schemas/DocumentType'
+      - name: documentNumber
+        in: query
+        required: true
+        schema: &id007
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientSearchResult'
+        '400': &id010
+          description: Solicitud inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '401': &id001
+          description: No autenticado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403': &id002
+          description: Sin permiso o sin consentimiento vigente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/patients/{patientId}/summary:
+    get:
+      summary: Resumen clínico
+      operationId: getPatientsPatientidSummary
+      tags:
+      - Consultation
+      description: 'Cada categoría se autoriza por separado: las no autorizadas vienen con status NOT_AUTHORIZED e items vacíos.
+
+
+        Roles: PROFESSIONAL. Trazabilidad: US016, RF-08.'
+      parameters:
+      - name: patientId
+        in: path
+        required: true
+        schema: &id003
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClinicalSummary'
+        '401': *id001
+        '403': *id002
+        '404': &id004
+          description: No encontrado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/patients/{patientId}/clinical-records/{recordId}/provenance:
+    get:
+      summary: Procedencia de un dato
+      operationId: getPatientsPatientidClinicalRecordsRecordidProvenance
+      tags:
+      - Consultation
+      description: 'Roles: PROFESSIONAL, PATIENT (titular). Trazabilidad: US018, RF-10.'
+      parameters:
+      - name: patientId
+        in: path
+        required: true
+        schema: *id003
+      - name: recordId
+        in: path
+        required: true
+        schema: *id003
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProvenanceDetail'
+        '401': *id001
+        '403': *id002
+        '404': *id004
+  /api/v1/patients/{patientId}/history:
+    get:
+      summary: Historial cronológico (Encounter)
+      operationId: getPatientsPatientidHistory
+      tags:
+      - Consultation
+      description: 'Roles: PROFESSIONAL, PATIENT (titular). Trazabilidad: US017, RF-09.'
+      parameters:
+      - name: patientId
+        in: path
+        required: true
+        schema: *id003
+      - name: from
+        in: query
+        required: false
+        schema: &id005
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema: *id005
+      - name: establishmentId
+        in: query
+        required: false
+        schema: *id003
+      - &id008
+        name: page
+        in: query
+        required: false
+        schema: &id006
+          type: integer
+      - &id009
+        name: size
+        in: query
+        required: false
+        schema: *id006
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistoryPage'
+        '401': *id001
+        '403': *id002
+  /api/v1/patients/{patientId}/observations:
+    get:
+      summary: Resultados de laboratorio
+      operationId: getPatientsPatientidObservations
+      tags:
+      - Consultation
+      description: 'Roles: PROFESSIONAL, PATIENT (titular). Trazabilidad: RF-11.'
+      parameters:
+      - name: patientId
+        in: path
+        required: true
+        schema: *id003
+      - name: code
+        in: query
+        required: false
+        schema: *id007
+      - name: from
+        in: query
+        required: false
+        schema: *id005
+      - name: to
+        in: query
+        required: false
+        schema: *id005
+      - *id008
+      - *id009
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ObservationPage'
+        '401': *id001
+        '403': *id002
+  /api/v1/patients/{patientId}/observations/series:
+    get:
+      summary: Serie temporal de un examen
+      operationId: getPatientsPatientidObservationsSeries
+      tags:
+      - Consultation
+      description: 'Roles: PROFESSIONAL, PATIENT (titular). Trazabilidad: RF-11.'
+      parameters:
+      - name: patientId
+        in: path
+        required: true
+        schema: *id003
+      - name: code
+        in: query
+        required: true
+        schema: *id007
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ObservationSeries'
+        '401': *id001
+        '403': *id002
+        '404': *id004
+  /api/v1/patients/{patientId}/documents:
+    get:
+      summary: Documentos clínicos
+      operationId: getPatientsPatientidDocuments
+      tags:
+      - Consultation
+      description: 'Roles: PROFESSIONAL, PATIENT (titular). Trazabilidad: US036, RF-23.'
+      parameters:
+      - name: patientId
+        in: path
+        required: true
+        schema: *id003
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - DISCHARGE_SUMMARY
+          - REFERRAL
+          - COUNTER_REFERRAL
+      - *id008
+      - *id009
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentPage'
+        '401': *id001
+        '403': *id002
+  /api/v1/patients/{patientId}/documents/{documentId}:
+    get:
+      summary: Metadatos de documento
+      operationId: getPatientsPatientidDocumentsDocumentid
+      tags:
+      - Consultation
+      description: 'Roles: PROFESSIONAL, PATIENT (titular). Trazabilidad: US036.'
+      parameters:
+      - name: patientId
+        in: path
+        required: true
+        schema: *id003
+      - name: documentId
+        in: path
+        required: true
+        schema: *id003
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClinicalDocument'
+        '401': *id001
+        '403': *id002
+        '404': *id004
+  /api/v1/patients/{patientId}/documents/{documentId}/content:
+    get:
+      summary: Contenido del documento
+      operationId: getPatientsPatientidDocumentsDocumentidContent
+      tags:
+      - Consultation
+      description: 'Roles: PROFESSIONAL, PATIENT (titular). Trazabilidad: US036, TS015.'
+      parameters:
+      - name: patientId
+        in: path
+        required: true
+        schema: *id003
+      - name: documentId
+        in: path
+        required: true
+        schema: *id003
+      responses:
+        '200':
+          description: Contenido binario
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '401': *id001
+        '403': *id002
+        '404': *id004
+        '503': &id011
+          description: Servicio externo no disponible (fuente FHIR o IA)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/patients/{patientId}/references:
+    get:
+      summary: Referencias
+      operationId: getPatientsPatientidReferences
+      tags:
+      - Consultation
+      description: 'Roles: PROFESSIONAL, PATIENT (titular). Trazabilidad: US024, US026, RF-14.'
+      parameters:
+      - name: patientId
+        in: path
+        required: true
+        schema: *id003
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Reference'
+        '401': *id001
+        '403': *id002
+  /api/v1/patients/{patientId}/references/{referenceId}:
+    get:
+      summary: Detalle de referencia
+      operationId: getPatientsPatientidReferencesReferenceid
+      tags:
+      - Consultation
+      description: 'Roles: PROFESSIONAL, PATIENT (titular). Trazabilidad: US024, US026.'
+      parameters:
+      - name: patientId
+        in: path
+        required: true
+        schema: *id003
+      - name: referenceId
+        in: path
+        required: true
+        schema: *id003
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reference'
+        '401': *id001
+        '403': *id002
+        '404': *id004
+  /api/v1/patients/{patientId}/references/{referenceId}/counter-reference:
+    get:
+      summary: Contrarreferencia vinculada
+      operationId: getPatientsPatientidReferencesReferenceidCounterReference
+      tags:
+      - Consultation
+      description: '404 si no existe vínculo explícito; no implica que la atención no ocurrió.
+
+
+        Roles: PROFESSIONAL, PATIENT (titular). Trazabilidad: US025, TS014.'
+      parameters:
+      - name: patientId
+        in: path
+        required: true
+        schema: *id003
+      - name: referenceId
+        in: path
+        required: true
+        schema: *id003
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClinicalDocument'
+        '401': *id001
+        '403': *id002
+        '404': *id004
+  /api/v1/clinical-assistant/questions:
+    post:
+      summary: Pregunta al asistente
+      operationId: postClinicalAssistantQuestions
+      tags:
+      - Consultation
+      description: 'Roles: PROFESSIONAL, PATIENT. Trazabilidad: US030–US032, RF-18.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssistantQuestion'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantAnswer'
+        '400': *id010
+        '401': *id001
+        '403': *id002
+        '503': *id011
+  /api/v1/glossary:
+    get:
+      summary: Glosario validado
+      operationId: getGlossary
+      tags:
+      - Consultation
+      description: 'Roles: PROFESSIONAL, PATIENT. Trazabilidad: US031.'
+      parameters:
+      - name: term
+        in: query
+        required: false
+        schema: *id007
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GlossaryEntry'
+        '401': *id001
+  /internal/v1/patients/{patientId}/clinical-evidence:
+    get:
+      summary: Evidencia clínica de recursos
+      operationId: getInternalPatientsPatientidClinicalEvidence
+      tags:
+      - Consultation
+      description: 'Roles: SERVICE. Trazabilidad: US022.'
+      parameters:
+      - name: patientId
+        in: path
+        required: true
+        schema: *id003
+      - name: resourceIds
+        in: query
+        required: true
+        schema: *id007
+        description: Ids separados por coma
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClinicalEvidence'
+        '401': *id001
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ProblemDetails:
+      type: object
+      properties:
+        type: *id007
+        title: *id007
+        status: *id006
+        detail: *id007
+        instance: *id007
+        correlationId: *id007
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items: *id007
+          description: Errores de validación por campo
+      required:
+      - type
+      - title
+      - status
+    DocumentType:
+      type: string
+      enum:
+      - DNI
+      - CE
+      - PASSPORT
+    Role:
+      type: string
+      enum:
+      - PATIENT
+      - PROFESSIONAL
+      - ADMIN
+    ClinicalCategory:
+      type: string
+      enum:
+      - ALLERGIES
+      - CONDITIONS
+      - MEDICATIONS
+      - OBSERVATIONS
+      - ENCOUNTERS
+      - DOCUMENTS
+    InformationStatus:
+      type: string
+      enum:
+      - AVAILABLE
+      - PARTIAL
+      - NOT_AVAILABLE
+      - NOT_AUTHORIZED
+      description: NOT_AVAILABLE nunca significa ausencia clínica
+    Provenance:
+      type: object
+      properties:
+        sourceId: *id007
+        establishmentId: *id007
+        establishmentName: *id007
+        recordedAt:
+          oneOf:
+          - &id012
+            type: string
+            format: date-time
+          - type: 'null'
+        author:
+          oneOf:
+          - *id007
+          - type: 'null'
+        validationStatus:
+          type: string
+          enum:
+          - VALIDATED
+          - NOT_VALIDATED
+          - UNKNOWN
+      required:
+      - sourceId
+      - establishmentName
+    SourceCoverage:
+      type: object
+      properties:
+        sourceId: *id007
+        name: *id007
+        status:
+          type: string
+          enum:
+          - RESPONDED
+          - UNAVAILABLE
+          - ERROR
+          - UPDATING
+        lastUpdatedAt:
+          oneOf:
+          - *id012
+          - type: 'null'
+      required:
+      - sourceId
+      - name
+      - status
+    Coverage:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - COMPLETE
+          - PARTIAL
+          - NONE
+        lastUpdatedAt:
+          oneOf:
+          - *id012
+          - type: 'null'
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/SourceCoverage'
+      required:
+      - status
+      - sources
+    EstablishmentSummary:
+      type: object
+      properties:
+        establishmentId: *id003
+        name: *id007
+      required:
+      - establishmentId
+      - name
+    PatientSearchResult:
+      type: object
+      properties:
+        found: &id013
+          type: boolean
+        patientId:
+          oneOf:
+          - *id003
+          - type: 'null'
+        fullName:
+          oneOf:
+          - *id007
+          - type: 'null'
+        maskedDocument:
+          oneOf:
+          - type: string
+            example: '****5678'
+          - type: 'null'
+        age:
+          oneOf:
+          - *id006
+          - type: 'null'
+        hasAccount: *id013
+        authorization:
+          oneOf:
+          - type: string
+            enum:
+            - AUTHORIZED
+            - PENDING
+            - NONE
+            - EMERGENCY_ACTIVE
+          - type: 'null'
+        authorizationValidUntil:
+          oneOf:
+          - *id012
+          - type: 'null'
+      required:
+      - found
+    Allergy:
+      type: object
+      properties:
+        recordId: *id003
+        provenance:
+          $ref: '#/components/schemas/Provenance'
+        substance: *id007
+        code:
+          oneOf:
+          - *id007
+          - type: 'null'
+        criticality:
+          oneOf:
+          - type: string
+            enum:
+            - LOW
+            - HIGH
+            - UNABLE_TO_ASSESS
+          - type: 'null'
+        reaction:
+          oneOf:
+          - *id007
+          - type: 'null'
+        recordedAt:
+          oneOf:
+          - *id012
+          - type: 'null'
+      required:
+      - recordId
+      - provenance
+      - substance
+    Condition:
+      type: object
+      properties:
+        recordId: *id003
+        provenance:
+          $ref: '#/components/schemas/Provenance'
+        description: *id007
+        code:
+          oneOf:
+          - *id007
+          - type: 'null'
+        clinicalStatus:
+          oneOf:
+          - type: string
+            enum:
+            - ACTIVE
+            - RESOLVED
+            - INACTIVE
+          - type: 'null'
+        onsetDate:
+          oneOf:
+          - *id005
+          - type: 'null'
+      required:
+      - recordId
+      - provenance
+      - description
+    Medication:
+      type: object
+      properties:
+        recordId: *id003
+        provenance:
+          $ref: '#/components/schemas/Provenance'
+        name: *id007
+        code:
+          oneOf:
+          - *id007
+          - type: 'null'
+        dosage:
+          oneOf:
+          - *id007
+          - type: 'null'
+        status:
+          oneOf:
+          - type: string
+            enum:
+            - ACTIVE
+            - COMPLETED
+            - STOPPED
+          - type: 'null'
+        effectiveFrom:
+          oneOf:
+          - *id005
+          - type: 'null'
+      required:
+      - recordId
+      - provenance
+      - name
+    Observation:
+      type: object
+      properties:
+        recordId: *id003
+        provenance:
+          $ref: '#/components/schemas/Provenance'
+        code: *id007
+        display: *id007
+        value:
+          oneOf:
+          - &id014
+            type: number
+          - type: 'null'
+        valueText:
+          oneOf:
+          - *id007
+          - type: 'null'
+        unit:
+          oneOf:
+          - *id007
+          - type: 'null'
+        referenceLow:
+          oneOf:
+          - *id014
+          - type: 'null'
+        referenceHigh:
+          oneOf:
+          - *id014
+          - type: 'null'
+        interpretation:
+          oneOf:
+          - type: string
+            enum:
+            - NORMAL
+            - LOW
+            - HIGH
+            - CRITICAL
+          - type: 'null'
+        effectiveAt: *id012
+      required:
+      - recordId
+      - provenance
+      - code
+      - display
+      - effectiveAt
+    Category:
+      type: object
+      required:
+      - status
+      - items
+      properties:
+        status:
+          $ref: '#/components/schemas/InformationStatus'
+        items:
+          type: array
+        lastUpdatedAt:
+          oneOf:
+          - *id012
+          - type: 'null'
+    ClinicalSummary:
+      type: object
+      properties:
+        patientId: *id003
+        coverage:
+          $ref: '#/components/schemas/Coverage'
+        allergies:
+          type: object
+          properties:
+            status:
+              $ref: '#/components/schemas/InformationStatus'
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/Allergy'
+          required:
+          - status
+          - items
+        conditions:
+          type: object
+          properties:
+            status:
+              $ref: '#/components/schemas/InformationStatus'
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/Condition'
+          required:
+          - status
+          - items
+        medications:
+          type: object
+          properties:
+            status:
+              $ref: '#/components/schemas/InformationStatus'
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/Medication'
+          required:
+          - status
+          - items
+        latestObservations:
+          type: object
+          properties:
+            status:
+              $ref: '#/components/schemas/InformationStatus'
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/Observation'
+          required:
+          - status
+          - items
+      required:
+      - patientId
+      - coverage
+      - allergies
+      - conditions
+      - medications
+      - latestObservations
+    HistoryEntry:
+      type: object
+      properties:
+        recordId: *id003
+        provenance:
+          $ref: '#/components/schemas/Provenance'
+        date: *id012
+        type:
+          type: string
+          enum:
+          - OUTPATIENT
+          - EMERGENCY
+          - INPATIENT
+          - OTHER
+        establishment:
+          $ref: '#/components/schemas/EstablishmentSummary'
+        reason:
+          oneOf:
+          - *id007
+          - type: 'null'
+        practitioner:
+          oneOf:
+          - *id007
+          - type: 'null'
+      required:
+      - recordId
+      - provenance
+      - date
+      - type
+      - establishment
+    HistoryPage:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/InformationStatus'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistoryEntry'
+        page: *id006
+        size: *id006
+        total: *id006
+      required:
+      - status
+      - items
+      - page
+      - size
+      - total
+    ObservationPage:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/InformationStatus'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Observation'
+        page: *id006
+        size: *id006
+        total: *id006
+      required:
+      - status
+      - items
+      - page
+      - size
+      - total
+    ObservationSeries:
+      type: object
+      properties:
+        code: *id007
+        display: *id007
+        unit: *id007
+        referenceLow:
+          oneOf:
+          - *id014
+          - type: 'null'
+        referenceHigh:
+          oneOf:
+          - *id014
+          - type: 'null'
+        points:
+          type: array
+          items:
+            type: object
+            properties:
+              value: *id014
+              effectiveAt: *id012
+              provenance:
+                $ref: '#/components/schemas/Provenance'
+            required:
+            - value
+            - effectiveAt
+            - provenance
+      required:
+      - code
+      - display
+      - unit
+      - points
+    ClinicalDocument:
+      type: object
+      properties:
+        documentId: *id003
+        type:
+          type: string
+          enum:
+          - DISCHARGE_SUMMARY
+          - REFERRAL
+          - COUNTER_REFERRAL
+        title: *id007
+        date: *id012
+        provenance:
+          $ref: '#/components/schemas/Provenance'
+        contentType: *id007
+        contentAvailable: *id013
+        relatedDocumentId:
+          oneOf:
+          - *id003
+          - type: 'null'
+      required:
+      - documentId
+      - type
+      - title
+      - date
+      - provenance
+      - contentType
+      - contentAvailable
+    DocumentPage:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/InformationStatus'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClinicalDocument'
+        page: *id006
+        size: *id006
+        total: *id006
+      required:
+      - status
+      - items
+      - page
+      - size
+      - total
+    Reference:
+      type: object
+      properties:
+        referenceId: *id003
+        document:
+          $ref: '#/components/schemas/ClinicalDocument'
+        originEstablishment:
+          $ref: '#/components/schemas/EstablishmentSummary'
+        destinationEstablishment:
+          oneOf:
+          - $ref: '#/components/schemas/EstablishmentSummary'
+          - type: 'null'
+        reason:
+          oneOf:
+          - *id007
+          - type: 'null'
+        hasCounterReference: *id013
+      required:
+      - referenceId
+      - document
+      - originEstablishment
+      - hasCounterReference
+    ProvenanceDetail:
+      type: object
+      properties:
+        recordId: *id003
+        resourceType: *id007
+        provenance:
+          $ref: '#/components/schemas/Provenance'
+        sourceVersion: *id007
+        integratedAt: *id012
+      required:
+      - recordId
+      - resourceType
+      - provenance
+      - sourceVersion
+      - integratedAt
+    AssistantQuestion:
+      type: object
+      properties:
+        question:
+          type: string
+          maxLength: 500
+        patientId:
+          type: string
+          format: uuid
+          description: Obligatorio para PROFESSIONAL; el paciente usa su propio id
+        contextRecordId:
+          oneOf:
+          - *id003
+          - type: 'null'
+      required:
+      - question
+    AssistantAnswer:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - ANSWERED
+          - INSUFFICIENT_DATA
+          - OUT_OF_SCOPE
+        answer: *id007
+        sources:
+          type: array
+          items:
+            type: object
+            properties:
+              recordId: *id003
+              label:
+                type: string
+                example: Glucosa · C.S. Santa Rosa · 12/10/2026
+            required:
+            - recordId
+            - label
+        disclaimer: *id007
+      required:
+      - status
+      - answer
+      - sources
+    GlossaryEntry:
+      type: object
+      properties:
+        term: *id007
+        definition: *id007
+        synonyms:
+          type: array
+          items: *id007
+      required:
+      - term
+      - definition
+    ClinicalEvidence:
+      type: array
+      items:
+        type: object
+        properties:
+          resourceId: *id003
+          resourceType: *id007
+          display: *id007
+          value:
+            oneOf:
+            - *id007
+            - type: 'null'
+          date:
+            oneOf:
+            - *id012
+            - type: 'null'
+          provenance:
+            $ref: '#/components/schemas/Provenance'
+        required:
+        - resourceId
+        - resourceType
+        - display
+        - provenance

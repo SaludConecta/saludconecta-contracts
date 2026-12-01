@@ -1,0 +1,791 @@
+{
+  "resourceType": "Bundle",
+  "type": "transaction",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Organization",
+        "id": "cs-santa-rosa",
+        "name": "C.S. Santa Rosa"
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Organization/cs-santa-rosa"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Practitioner",
+        "id": "dr-mendoza",
+        "name": [
+          {
+            "text": "Luis Mendoza"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Practitioner/dr-mendoza"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Practitioner",
+        "id": "lic-torres",
+        "name": [
+          {
+            "text": "Carmen Torres"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Practitioner/lic-torres"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "rosa",
+        "identifier": [
+          {
+            "system": "urn:pe:dni",
+            "value": "70000001"
+          }
+        ],
+        "name": [
+          {
+            "family": "Huamán",
+            "given": [
+              "Rosa"
+            ]
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1974-03-15"
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Patient/rosa"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "pedro",
+        "identifier": [
+          {
+            "system": "urn:pe:dni",
+            "value": "70000002"
+          }
+        ],
+        "name": [
+          {
+            "family": "Ramos",
+            "given": [
+              "Pedro"
+            ]
+          }
+        ],
+        "gender": "male",
+        "birthDate": "1988-07-02"
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Patient/pedro"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "AllergyIntolerance",
+        "id": "a-rosa-penicilina",
+        "patient": {
+          "reference": "Patient/rosa"
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "code": {
+          "coding": [
+            {
+              "system": "urn:saludconecta:substance",
+              "code": "penicillin",
+              "display": "Penicilina"
+            }
+          ],
+          "text": "Penicilina"
+        },
+        "criticality": "high",
+        "recorder": {
+          "reference": "Practitioner/dr-mendoza"
+        },
+        "recordedDate": "2025-02-10",
+        "reaction": [
+          {
+            "manifestation": [
+              {
+                "text": "Urticaria"
+              }
+            ]
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "AllergyIntolerance/a-rosa-penicilina"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Condition",
+        "id": "c-rosa-dm2",
+        "subject": {
+          "reference": "Patient/rosa"
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/sid/icd-10",
+              "code": "E11",
+              "display": "Diabetes mellitus tipo 2"
+            }
+          ],
+          "text": "Diabetes mellitus tipo 2"
+        },
+        "onsetDateTime": "2019-05-20",
+        "recorder": {
+          "reference": "Practitioner/dr-mendoza"
+        },
+        "recordedDate": "2019-05-20"
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Condition/c-rosa-dm2"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Condition",
+        "id": "c-rosa-hta",
+        "subject": {
+          "reference": "Patient/rosa"
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/sid/icd-10",
+              "code": "I10",
+              "display": "Hipertensión esencial"
+            }
+          ],
+          "text": "Hipertensión esencial"
+        },
+        "onsetDateTime": "2021-08-11",
+        "recorder": {
+          "reference": "Practitioner/dr-mendoza"
+        },
+        "recordedDate": "2021-08-11"
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Condition/c-rosa-hta"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationStatement",
+        "id": "m-rosa-metformina",
+        "status": "active",
+        "subject": {
+          "reference": "Patient/rosa"
+        },
+        "medicationCodeableConcept": {
+          "coding": [
+            {
+              "system": "urn:saludconecta:medication",
+              "code": "metformin-850",
+              "display": "Metformina 850 mg"
+            }
+          ],
+          "text": "Metformina 850 mg"
+        },
+        "effectivePeriod": {
+          "start": "2019-05-20"
+        },
+        "informationSource": {
+          "reference": "Practitioner/dr-mendoza"
+        },
+        "dosage": [
+          {
+            "text": "1 tableta cada 12 horas"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "MedicationStatement/m-rosa-metformina"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationStatement",
+        "id": "m-rosa-enalapril",
+        "status": "active",
+        "subject": {
+          "reference": "Patient/rosa"
+        },
+        "medicationCodeableConcept": {
+          "coding": [
+            {
+              "system": "urn:saludconecta:medication",
+              "code": "enalapril-10",
+              "display": "Enalapril 10 mg"
+            }
+          ],
+          "text": "Enalapril 10 mg"
+        },
+        "effectivePeriod": {
+          "start": "2021-08-11"
+        },
+        "informationSource": {
+          "reference": "Practitioner/dr-mendoza"
+        },
+        "dosage": [
+          {
+            "text": "1 tableta al día"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "MedicationStatement/m-rosa-enalapril"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "o-rosa-glu-1",
+        "status": "final",
+        "subject": {
+          "reference": "Patient/rosa"
+        },
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2345-7",
+              "display": "Glucosa"
+            }
+          ],
+          "text": "Glucosa"
+        },
+        "valueQuantity": {
+          "value": 182,
+          "unit": "mg/dL"
+        },
+        "referenceRange": [
+          {
+            "low": {
+              "value": 70,
+              "unit": "mg/dL"
+            },
+            "high": {
+              "value": 100,
+              "unit": "mg/dL"
+            }
+          }
+        ],
+        "interpretation": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation",
+                "code": "H"
+              }
+            ]
+          }
+        ],
+        "effectiveDateTime": "2026-04-12T08:30:00-05:00",
+        "performer": [
+          {
+            "reference": "Practitioner/lic-torres"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation/o-rosa-glu-1"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "o-rosa-glu-2",
+        "status": "final",
+        "subject": {
+          "reference": "Patient/rosa"
+        },
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2345-7",
+              "display": "Glucosa"
+            }
+          ],
+          "text": "Glucosa"
+        },
+        "valueQuantity": {
+          "value": 165,
+          "unit": "mg/dL"
+        },
+        "referenceRange": [
+          {
+            "low": {
+              "value": 70,
+              "unit": "mg/dL"
+            },
+            "high": {
+              "value": 100,
+              "unit": "mg/dL"
+            }
+          }
+        ],
+        "interpretation": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation",
+                "code": "H"
+              }
+            ]
+          }
+        ],
+        "effectiveDateTime": "2026-07-15T08:10:00-05:00",
+        "performer": [
+          {
+            "reference": "Practitioner/lic-torres"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation/o-rosa-glu-2"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "o-rosa-hba1c-1",
+        "status": "final",
+        "subject": {
+          "reference": "Patient/rosa"
+        },
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "4548-4",
+              "display": "Hemoglobina A1c"
+            }
+          ],
+          "text": "Hemoglobina A1c"
+        },
+        "valueQuantity": {
+          "value": 8.4,
+          "unit": "%"
+        },
+        "referenceRange": [
+          {
+            "low": {
+              "value": 4,
+              "unit": "%"
+            },
+            "high": {
+              "value": 5.6,
+              "unit": "%"
+            }
+          }
+        ],
+        "interpretation": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation",
+                "code": "H"
+              }
+            ]
+          }
+        ],
+        "effectiveDateTime": "2026-04-12T08:30:00-05:00",
+        "performer": [
+          {
+            "reference": "Practitioner/lic-torres"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation/o-rosa-hba1c-1"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "o-rosa-pas-1",
+        "status": "final",
+        "subject": {
+          "reference": "Patient/rosa"
+        },
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "8480-6",
+              "display": "Presión arterial sistólica"
+            }
+          ],
+          "text": "Presión arterial sistólica"
+        },
+        "valueQuantity": {
+          "value": 148,
+          "unit": "mm[Hg]"
+        },
+        "referenceRange": [
+          {
+            "low": {
+              "value": 90,
+              "unit": "mm[Hg]"
+            },
+            "high": {
+              "value": 130,
+              "unit": "mm[Hg]"
+            }
+          }
+        ],
+        "interpretation": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation",
+                "code": "H"
+              }
+            ]
+          }
+        ],
+        "effectiveDateTime": "2026-07-15T08:00:00-05:00",
+        "performer": [
+          {
+            "reference": "Practitioner/lic-torres"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation/o-rosa-pas-1"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "e-rosa-1",
+        "status": "finished",
+        "subject": {
+          "reference": "Patient/rosa"
+        },
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB"
+        },
+        "period": {
+          "start": "2026-04-12T08:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Control de diabetes"
+          }
+        ],
+        "participant": [
+          {
+            "individual": {
+              "reference": "Practitioner/dr-mendoza"
+            }
+          }
+        ],
+        "serviceProvider": {
+          "reference": "Organization/cs-santa-rosa"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Encounter/e-rosa-1"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "e-rosa-2",
+        "status": "finished",
+        "subject": {
+          "reference": "Patient/rosa"
+        },
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB"
+        },
+        "period": {
+          "start": "2026-07-15T08:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Control de presión arterial"
+          }
+        ],
+        "participant": [
+          {
+            "individual": {
+              "reference": "Practitioner/dr-mendoza"
+            }
+          }
+        ],
+        "serviceProvider": {
+          "reference": "Organization/cs-santa-rosa"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Encounter/e-rosa-2"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "d-rosa-ref-1",
+        "status": "current",
+        "masterIdentifier": {
+          "system": "urn:saludconecta:document",
+          "value": "REF-2026-0001"
+        },
+        "type": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "57133-1",
+              "display": "Referral note"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/rosa"
+        },
+        "date": "2026-09-02T10:00:00-05:00",
+        "description": "Referencia a Endocrinología - Hospital Regional",
+        "author": [
+          {
+            "reference": "Practitioner/dr-mendoza"
+          }
+        ],
+        "custodian": {
+          "reference": "Organization/cs-santa-rosa"
+        },
+        "content": [
+          {
+            "attachment": {
+              "contentType": "application/pdf",
+              "title": "Referencia a Endocrinología - Hospital Regional",
+              "data": "JVBERi0xLjMKJZOMi54gUmVwb3J0TGFiIEdlbmVyYXRlZCBQREYgZG9jdW1lbnQgKG9wZW5zb3VyY2UpCjEgMCBvYmoKPDwKL0YxIDIgMCBSIC9GMiAzIDAgUgo+PgplbmRvYmoKMiAwIG9iago8PAovQmFzZUZvbnQgL0hlbHZldGljYSAvRW5jb2RpbmcgL1dpbkFuc2lFbmNvZGluZyAvTmFtZSAvRjEgL1N1YnR5cGUgL1R5cGUxIC9UeXBlIC9Gb250Cj4+CmVuZG9iagozIDAgb2JqCjw8Ci9CYXNlRm9udCAvSGVsdmV0aWNhLUJvbGQgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgL05hbWUgL0YyIC9TdWJ0eXBlIC9UeXBlMSAvVHlwZSAvRm9udAo+PgplbmRvYmoKNCAwIG9iago8PAovQ29udGVudHMgOCAwIFIgL01lZGlhQm94IFsgMCAwIDU5NS4yNzU2IDg0MS44ODk4IF0gL1BhcmVudCA3IDAgUiAvUmVzb3VyY2VzIDw8Ci9Gb250IDEgMCBSIC9Qcm9jU2V0IFsgL1BERiAvVGV4dCAvSW1hZ2VCIC9JbWFnZUMgL0ltYWdlSSBdCj4+IC9Sb3RhdGUgMCAvVHJhbnMgPDwKCj4+IAogIC9UeXBlIC9QYWdlCj4+CmVuZG9iago1IDAgb2JqCjw8Ci9QYWdlTW9kZSAvVXNlTm9uZSAvUGFnZXMgNyAwIFIgL1R5cGUgL0NhdGFsb2cKPj4KZW5kb2JqCjYgMCBvYmoKPDwKL0F1dGhvciAoYW5vbnltb3VzKSAvQ3JlYXRpb25EYXRlIChEOjIwMjYxMjAxMTI1NjI4LTA1JzAwJykgL0NyZWF0b3IgKGFub255bW91cykgL0tleXdvcmRzICgpIC9Nb2REYXRlIChEOjIwMjYxMjAxMTI1NjI4LTA1JzAwJykgL1Byb2R1Y2VyIChSZXBvcnRMYWIgUERGIExpYnJhcnkgLSBcKG9wZW5zb3VyY2VcKSkgCiAgL1N1YmplY3QgKHVuc3BlY2lmaWVkKSAvVGl0bGUgKHVudGl0bGVkKSAvVHJhcHBlZCAvRmFsc2UKPj4KZW5kb2JqCjcgMCBvYmoKPDwKL0NvdW50IDEgL0tpZHMgWyA0IDAgUiBdIC9UeXBlIC9QYWdlcwo+PgplbmRvYmoKOCAwIG9iago8PAovRmlsdGVyIFsgL0FTQ0lJODVEZWNvZGUgL0ZsYXRlRGVjb2RlIF0gL0xlbmd0aCAzODIKPj4Kc3RyZWFtCkdhczJENGBBMWsnTGQ0cGBFYXNJOHRnNXErTmk3PiY8WmAjRlpYa29gITNiRUNtNm4icVdmWHU3Qid0ZF84RFBwM1VeNy4hIS0zcihEWkdYbk0iSFwrbyEqMClGV0trOVIzaGI2YTNONDd0XWthQjQkSFM1Uz00WCd0Z1smWCcxb1gnKnFNXUQsRyhZOTclNWYzJSJFZmdaR0ZUUS5XKmhbWURwZ3BgJyMsN0UqJm86KTNhWClDS01QUl1OaV5qYEpKblIsbzQzWls8MyhjVyU+LlpVUFtpWV5HN2xHYG5TNis7S29aWCosY2I1Q00vRWRKOEcpJ2o7S1E7Sl4yO1IoJCVPQERpUy0yZCw1WiNNaW1hJi0oWWcpXUQtY0ZENzpwW2plLE1TVDpfcjczcjpWPl0hLHMiUUBVTE8vdFQlTGlFK0dQJHJBcD9TdFJ0UykzaUZzMGhbOkVNbyp1bFxUJm9VYjZKQDdCN0BZUScoZSNINElWYVpcNFEqfj5lbmRzdHJlYW0KZW5kb2JqCnhyZWYKMCA5CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDA2MSAwMDAwMCBuIAowMDAwMDAwMTAyIDAwMDAwIG4gCjAwMDAwMDAyMDkgMDAwMDAgbiAKMDAwMDAwMDMyMSAwMDAwMCBuIAowMDAwMDAwNTI0IDAwMDAwIG4gCjAwMDAwMDA1OTIgMDAwMDAgbiAKMDAwMDAwMDg1MyAwMDAwMCBuIAowMDAwMDAwOTEyIDAwMDAwIG4gCnRyYWlsZXIKPDwKL0lEIApbPGZlYzcxOGU5ZjBjNTZlNzU1NTBlYzNlODY2NmJmYWQ2PjxmZWM3MThlOWYwYzU2ZTc1NTUwZWMzZTg2NjZiZmFkNj5dCiUgUmVwb3J0TGFiIGdlbmVyYXRlZCBQREYgZG9jdW1lbnQgLS0gZGlnZXN0IChvcGVuc291cmNlKQoKL0luZm8gNiAwIFIKL1Jvb3QgNSAwIFIKL1NpemUgOQo+PgpzdGFydHhyZWYKMTM4NAolJUVPRgo="
+            }
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "DocumentReference/d-rosa-ref-1"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Condition",
+        "id": "c-pedro-asma",
+        "subject": {
+          "reference": "Patient/pedro"
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/sid/icd-10",
+              "code": "J45",
+              "display": "Asma"
+            }
+          ],
+          "text": "Asma"
+        },
+        "onsetDateTime": "2015-01-10",
+        "recorder": {
+          "reference": "Practitioner/dr-mendoza"
+        },
+        "recordedDate": "2015-01-10"
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Condition/c-pedro-asma"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationStatement",
+        "id": "m-pedro-salbutamol",
+        "status": "active",
+        "subject": {
+          "reference": "Patient/pedro"
+        },
+        "medicationCodeableConcept": {
+          "coding": [
+            {
+              "system": "urn:saludconecta:medication",
+              "code": "salbutamol-inh",
+              "display": "Salbutamol inhalador"
+            }
+          ],
+          "text": "Salbutamol inhalador"
+        },
+        "effectivePeriod": {
+          "start": "2015-01-10"
+        },
+        "informationSource": {
+          "reference": "Practitioner/dr-mendoza"
+        },
+        "dosage": [
+          {
+            "text": "2 inhalaciones si hay crisis"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "MedicationStatement/m-pedro-salbutamol"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "o-pedro-hb-1",
+        "status": "final",
+        "subject": {
+          "reference": "Patient/pedro"
+        },
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "718-7",
+              "display": "Hemoglobina"
+            }
+          ],
+          "text": "Hemoglobina"
+        },
+        "valueQuantity": {
+          "value": 14.8,
+          "unit": "g/dL"
+        },
+        "referenceRange": [
+          {
+            "low": {
+              "value": 13.5,
+              "unit": "g/dL"
+            },
+            "high": {
+              "value": 17.5,
+              "unit": "g/dL"
+            }
+          }
+        ],
+        "interpretation": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation",
+                "code": "N"
+              }
+            ]
+          }
+        ],
+        "effectiveDateTime": "2026-06-03T09:00:00-05:00",
+        "performer": [
+          {
+            "reference": "Practitioner/lic-torres"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation/o-pedro-hb-1"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "e-pedro-1",
+        "status": "finished",
+        "subject": {
+          "reference": "Patient/pedro"
+        },
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB"
+        },
+        "period": {
+          "start": "2026-06-03T09:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Control de asma"
+          }
+        ],
+        "participant": [
+          {
+            "individual": {
+              "reference": "Practitioner/dr-mendoza"
+            }
+          }
+        ],
+        "serviceProvider": {
+          "reference": "Organization/cs-santa-rosa"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Encounter/e-pedro-1"
+      }
+    }
+  ]
+}

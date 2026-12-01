@@ -1,0 +1,1303 @@
+openapi: 3.1.0
+info:
+  title: SaludConecta – Consent & Traceability
+  version: 1.0.0
+  description: Solicitudes de acceso, consentimientos, acceso de emergencia, auditoría, integridad y notificaciones.
+servers:
+- url: http://localhost:8080
+  description: API Gateway (rutas /api/v1)
+- url: http://localhost:5102
+  description: Servicio directo (incluye /internal/v1)
+security:
+- bearerAuth: []
+paths:
+  /api/v1/access-requests:
+    post:
+      summary: Solicitar acceso
+      operationId: postAccessRequests
+      tags:
+      - Consent
+      description: '409 si ya existe una solicitud PENDING o un consentimiento ACTIVE del mismo profesional para el paciente.
+
+
+        Roles: PROFESSIONAL. Trazabilidad: US007.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAccessRequest'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessRequest'
+        '400': &id008
+          description: Solicitud inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '401': &id002
+          description: No autenticado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403': &id003
+          description: Sin permiso o sin consentimiento vigente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409': &id010
+          description: Conflicto con el estado actual
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+    get:
+      summary: Solicitudes enviadas por el profesional
+      operationId: getAccessRequests
+      tags:
+      - Consent
+      description: 'Roles: PROFESSIONAL. Trazabilidad: US007, US012.'
+      parameters:
+      - name: patientId
+        in: query
+        required: false
+        schema: &id004
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        schema: &id005
+          type: string
+      - &id006
+        name: page
+        in: query
+        required: false
+        schema: &id001
+          type: integer
+      - &id007
+        name: size
+        in: query
+        required: false
+        schema: *id001
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessRequestPage'
+        '401': *id002
+        '403': *id003
+  /api/v1/access-requests/{requestId}:
+    get:
+      summary: Detalle de solicitud
+      operationId: getAccessRequestsRequestid
+      tags:
+      - Consent
+      description: 'Roles: PROFESSIONAL (propia), PATIENT (destinatario). Trazabilidad: US007, US008.'
+      parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema: *id004
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessRequest'
+        '401': *id002
+        '403': *id003
+        '404': &id009
+          description: No encontrado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/me/access-requests:
+    get:
+      summary: Solicitudes dirigidas al paciente
+      operationId: getMeAccessRequests
+      tags:
+      - Consent
+      description: 'Roles: PATIENT. Trazabilidad: US008.'
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema: *id005
+      - *id006
+      - *id007
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessRequestPage'
+        '401': *id002
+        '403': *id003
+  /api/v1/access-requests/{requestId}/grant:
+    post:
+      summary: Otorgar consentimiento
+      operationId: postAccessRequestsRequestidGrant
+      tags:
+      - Consent
+      description: 'Roles: PATIENT. Trazabilidad: US008.'
+      parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema: *id004
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GrantRequest'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Consent'
+        '400': *id008
+        '401': *id002
+        '403': *id003
+        '404': *id009
+        '409': *id010
+  /api/v1/access-requests/{requestId}/deny:
+    post:
+      summary: Denegar solicitud
+      operationId: postAccessRequestsRequestidDeny
+      tags:
+      - Consent
+      description: 'Roles: PATIENT. Trazabilidad: US008.'
+      parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema: *id004
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessRequest'
+        '401': *id002
+        '403': *id003
+        '404': *id009
+        '409': *id010
+  /api/v1/me/consents:
+    get:
+      summary: Consentimientos del paciente
+      operationId: getMeConsents
+      tags:
+      - Consent
+      description: 'Roles: PATIENT. Trazabilidad: US009.'
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - ACTIVE
+          - EXPIRED
+          - REVOKED
+      - *id006
+      - *id007
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsentPage'
+        '401': *id002
+        '403': *id003
+  /api/v1/me/consents/{consentId}:
+    get:
+      summary: Detalle de consentimiento
+      operationId: getMeConsentsConsentid
+      tags:
+      - Consent
+      description: 'Roles: PATIENT. Trazabilidad: US009.'
+      parameters:
+      - name: consentId
+        in: path
+        required: true
+        schema: *id004
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Consent'
+        '401': *id002
+        '403': *id003
+        '404': *id009
+  /api/v1/me/consents/{consentId}/history:
+    get:
+      summary: Historial de eventos del consentimiento
+      operationId: getMeConsentsConsentidHistory
+      tags:
+      - Consent
+      description: 'Roles: PATIENT. Trazabilidad: US011, RF-19.'
+      parameters:
+      - name: consentId
+        in: path
+        required: true
+        schema: *id004
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConsentEvent'
+        '401': *id002
+        '403': *id003
+        '404': *id009
+  /api/v1/consents/{consentId}/revoke:
+    post:
+      summary: Revocar consentimiento
+      operationId: postConsentsConsentidRevoke
+      tags:
+      - Consent
+      description: '409 si ya está revocado o vencido; no genera un nuevo evento.
+
+
+        Roles: PATIENT. Trazabilidad: US010.'
+      parameters:
+      - name: consentId
+        in: path
+        required: true
+        schema: *id004
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Consent'
+        '401': *id002
+        '403': *id003
+        '404': *id009
+        '409': *id010
+  /api/v1/patients/{patientId}/authorization-status:
+    get:
+      summary: Estado de autorización del profesional sobre el paciente
+      operationId: getPatientsPatientidAuthorizationStatus
+      tags:
+      - Consent
+      description: 'Roles: PROFESSIONAL. Trazabilidad: US015.'
+      parameters:
+      - name: patientId
+        in: path
+        required: true
+        schema: *id004
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientAuthorizationStatus'
+        '401': *id002
+        '403': *id003
+  /api/v1/emergency-accesses:
+    post:
+      summary: Activar acceso de emergencia
+      operationId: postEmergencyAccesses
+      tags:
+      - Consent
+      description: '401 si la contraseña de reautenticación es incorrecta.
+
+
+        Roles: PROFESSIONAL. Trazabilidad: US035, RF-20.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEmergencyAccess'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmergencyAccess'
+        '400': *id008
+        '401': *id002
+        '403': *id003
+        '423':
+          description: Cuenta bloqueada temporalmente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+    get:
+      summary: Accesos de emergencia (revisión)
+      operationId: getEmergencyAccesses
+      tags:
+      - Consent
+      description: 'Roles: ADMIN. Trazabilidad: TS021.'
+      parameters:
+      - name: reviewStatus
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - PENDING
+          - JUSTIFIED
+          - NOT_JUSTIFIED
+      - *id006
+      - *id007
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmergencyAccessPage'
+        '401': *id002
+        '403': *id003
+  /api/v1/emergency-accesses/{emergencyAccessId}/review:
+    post:
+      summary: Revisar acceso de emergencia
+      operationId: postEmergencyAccessesEmergencyaccessidReview
+      tags:
+      - Consent
+      description: 'Roles: ADMIN. Trazabilidad: TS021.'
+      parameters:
+      - name: emergencyAccessId
+        in: path
+        required: true
+        schema: *id004
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewEmergencyAccess'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmergencyAccess'
+        '400': *id008
+        '401': *id002
+        '403': *id003
+        '404': *id009
+        '409': *id010
+  /api/v1/me/access-records:
+    get:
+      summary: Quién accedió a mi información
+      operationId: getMeAccessRecords
+      tags:
+      - Consent
+      description: 'Roles: PATIENT. Trazabilidad: US027, RF-17.'
+      parameters:
+      - name: from
+        in: query
+        required: false
+        schema: &id011
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema: *id011
+      - name: establishmentId
+        in: query
+        required: false
+        schema: *id004
+      - *id006
+      - *id007
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessRecordPage'
+        '401': *id002
+        '403': *id003
+  /api/v1/me/access-records/{recordId}:
+    get:
+      summary: Detalle de acceso
+      operationId: getMeAccessRecordsRecordid
+      tags:
+      - Consent
+      description: 'Roles: PATIENT. Trazabilidad: US028.'
+      parameters:
+      - name: recordId
+        in: path
+        required: true
+        schema: *id004
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessRecordDetail'
+        '401': *id002
+        '403': *id003
+        '404': *id009
+  /api/v1/me/access-records/{recordId}/verify:
+    post:
+      summary: Verificar integridad de un acceso
+      operationId: postMeAccessRecordsRecordidVerify
+      tags:
+      - Consent
+      description: 'Roles: PATIENT. Trazabilidad: US029, RF-22.'
+      parameters:
+      - name: recordId
+        in: path
+        required: true
+        schema: *id004
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificationResult'
+        '401': *id002
+        '403': *id003
+        '404': *id009
+  /api/v1/me/consent-events/{eventId}/verify:
+    post:
+      summary: Verificar integridad de un evento de consentimiento
+      operationId: postMeConsentEventsEventidVerify
+      tags:
+      - Consent
+      description: 'Roles: PATIENT. Trazabilidad: US029, RF-22.'
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: *id004
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificationResult'
+        '401': *id002
+        '403': *id003
+        '404': *id009
+  /api/v1/notifications:
+    get:
+      summary: Bandeja de notificaciones
+      operationId: getNotifications
+      tags:
+      - Consent
+      description: 'Roles: Autenticado. Trazabilidad: US012.'
+      parameters:
+      - name: unread
+        in: query
+        required: false
+        schema: &id014
+          type: boolean
+      - *id006
+      - *id007
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPage'
+        '401': *id002
+  /api/v1/notifications/unread-count:
+    get:
+      summary: Contador de no leídas
+      operationId: getNotificationsUnreadCount
+      tags:
+      - Consent
+      description: 'Roles: Autenticado. Trazabilidad: US012.'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnreadCount'
+        '401': *id002
+  /api/v1/notifications/{notificationId}/read:
+    post:
+      summary: Marcar como leída
+      operationId: postNotificationsNotificationidRead
+      tags:
+      - Consent
+      description: 'Roles: Autenticado. Trazabilidad: US012.'
+      parameters:
+      - name: notificationId
+        in: path
+        required: true
+        schema: *id004
+      responses:
+        '204':
+          description: OK
+        '401': *id002
+        '404': *id009
+  /api/v1/me/devices/{deviceToken}:
+    put:
+      summary: Registrar dispositivo para push (FCM)
+      operationId: putMeDevicesDevicetoken
+      tags:
+      - Consent
+      description: 'Roles: PATIENT. Trazabilidad: US012.'
+      parameters:
+      - name: deviceToken
+        in: path
+        required: true
+        schema: *id005
+      responses:
+        '204':
+          description: OK
+        '401': *id002
+    delete:
+      summary: Eliminar dispositivo (logout)
+      operationId: deleteMeDevicesDevicetoken
+      tags:
+      - Consent
+      description: 'Roles: PATIENT. Trazabilidad: US012.'
+      parameters:
+      - name: deviceToken
+        in: path
+        required: true
+        schema: *id005
+      responses:
+        '204':
+          description: OK
+        '401': *id002
+  /internal/v1/authorizations/check:
+    post:
+      summary: Evaluar autorización
+      operationId: postInternalAuthorizationsCheck
+      tags:
+      - Consent
+      description: 'Roles: SERVICE. Trazabilidad: TS002, TS003, RF-06.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthorizationCheckRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthorizationCheckResponse'
+        '400': *id008
+        '401': *id002
+  /internal/v1/access-records:
+    post:
+      summary: Registrar acceso (y su evidencia)
+      operationId: postInternalAccessRecords
+      tags:
+      - Consent
+      description: 'Responde 201 solo cuando el registro y su entrada de evidencia están confirmados. Ante cualquier error
+        el consumidor debe rechazar la consulta clínica.
+
+
+        Roles: SERVICE. Trazabilidad: TS016, TS017, RF-16.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordAccessRequest'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecordAccessResponse'
+        '400': *id008
+        '401': *id002
+        '503':
+          description: Servicio externo no disponible (fuente FHIR o IA)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ProblemDetails:
+      type: object
+      properties:
+        type: *id005
+        title: *id005
+        status: *id001
+        detail: *id005
+        instance: *id005
+        correlationId: *id005
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items: *id005
+          description: Errores de validación por campo
+      required:
+      - type
+      - title
+      - status
+    DocumentType:
+      type: string
+      enum:
+      - DNI
+      - CE
+      - PASSPORT
+    Role:
+      type: string
+      enum:
+      - PATIENT
+      - PROFESSIONAL
+      - ADMIN
+    ClinicalCategory:
+      type: string
+      enum:
+      - ALLERGIES
+      - CONDITIONS
+      - MEDICATIONS
+      - OBSERVATIONS
+      - ENCOUNTERS
+      - DOCUMENTS
+    InformationStatus:
+      type: string
+      enum:
+      - AVAILABLE
+      - PARTIAL
+      - NOT_AVAILABLE
+      - NOT_AUTHORIZED
+      description: NOT_AVAILABLE nunca significa ausencia clínica
+    Provenance:
+      type: object
+      properties:
+        sourceId: *id005
+        establishmentId: *id005
+        establishmentName: *id005
+        recordedAt:
+          oneOf:
+          - &id012
+            type: string
+            format: date-time
+          - type: 'null'
+        author:
+          oneOf:
+          - *id005
+          - type: 'null'
+        validationStatus:
+          type: string
+          enum:
+          - VALIDATED
+          - NOT_VALIDATED
+          - UNKNOWN
+      required:
+      - sourceId
+      - establishmentName
+    SourceCoverage:
+      type: object
+      properties:
+        sourceId: *id005
+        name: *id005
+        status:
+          type: string
+          enum:
+          - RESPONDED
+          - UNAVAILABLE
+          - ERROR
+          - UPDATING
+        lastUpdatedAt:
+          oneOf:
+          - *id012
+          - type: 'null'
+      required:
+      - sourceId
+      - name
+      - status
+    Coverage:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - COMPLETE
+          - PARTIAL
+          - NONE
+        lastUpdatedAt:
+          oneOf:
+          - *id012
+          - type: 'null'
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/SourceCoverage'
+      required:
+      - status
+      - sources
+    Purpose:
+      type: string
+      enum:
+      - CONSULTATION
+      - REFERRAL
+    PersonSummary:
+      type: object
+      properties:
+        id: *id004
+        fullName: *id005
+        establishment:
+          oneOf:
+          - $ref: '#/components/schemas/EstablishmentSummary'
+          - type: 'null'
+        profession:
+          oneOf:
+          - *id005
+          - type: 'null'
+      required:
+      - id
+      - fullName
+    EstablishmentSummary:
+      type: object
+      properties:
+        establishmentId: *id004
+        name: *id005
+      required:
+      - establishmentId
+      - name
+    CreateAccessRequest:
+      type: object
+      properties:
+        patientId: *id004
+        purpose:
+          $ref: '#/components/schemas/Purpose'
+        scope: &id013
+          type: array
+          items:
+            $ref: '#/components/schemas/ClinicalCategory'
+        validityHours:
+          type: integer
+          minimum: 1
+          maximum: 720
+          description: Vigencia solicitada en horas (máx. 30 días)
+        justification:
+          type: string
+          minLength: 10
+          maxLength: 500
+      required:
+      - patientId
+      - purpose
+      - scope
+      - validityHours
+      - justification
+    AccessRequest:
+      type: object
+      properties:
+        requestId: *id004
+        patient:
+          $ref: '#/components/schemas/PersonSummary'
+        professional:
+          $ref: '#/components/schemas/PersonSummary'
+        purpose:
+          $ref: '#/components/schemas/Purpose'
+        scope: *id013
+        validityHours: *id001
+        justification: *id005
+        status:
+          type: string
+          enum:
+          - PENDING
+          - GRANTED
+          - DENIED
+          - EXPIRED
+        createdAt: *id012
+        decidedAt:
+          oneOf:
+          - *id012
+          - type: 'null'
+        consentId:
+          oneOf:
+          - *id004
+          - type: 'null'
+      required:
+      - requestId
+      - patient
+      - professional
+      - purpose
+      - scope
+      - validityHours
+      - justification
+      - status
+      - createdAt
+    AccessRequestPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccessRequest'
+        page: *id001
+        size: *id001
+        total: *id001
+      required:
+      - items
+      - page
+      - size
+      - total
+    GrantRequest:
+      type: object
+      properties:
+        scope:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClinicalCategory'
+          description: 'Opcional: el paciente puede reducir el alcance solicitado'
+        validityHours:
+          type: integer
+          description: 'Opcional: puede reducir la vigencia'
+    Consent:
+      type: object
+      properties:
+        consentId: *id004
+        requestId: *id004
+        professional:
+          $ref: '#/components/schemas/PersonSummary'
+        purpose:
+          $ref: '#/components/schemas/Purpose'
+        scope: *id013
+        validFrom: *id012
+        validUntil: *id012
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - EXPIRED
+          - REVOKED
+        revokedAt:
+          oneOf:
+          - *id012
+          - type: 'null'
+      required:
+      - consentId
+      - requestId
+      - professional
+      - purpose
+      - scope
+      - validFrom
+      - validUntil
+      - status
+    ConsentPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Consent'
+        page: *id001
+        size: *id001
+        total: *id001
+      required:
+      - items
+      - page
+      - size
+      - total
+    ConsentEvent:
+      type: object
+      properties:
+        eventId: *id004
+        type:
+          type: string
+          enum:
+          - REQUESTED
+          - GRANTED
+          - DENIED
+          - REVOKED
+          - EXPIRED
+        occurredAt: *id012
+        actor:
+          $ref: '#/components/schemas/PersonSummary'
+        scope:
+          oneOf:
+          - *id013
+          - type: 'null'
+        validUntil:
+          oneOf:
+          - *id012
+          - type: 'null'
+      required:
+      - eventId
+      - type
+      - occurredAt
+      - actor
+    CreateEmergencyAccess:
+      type: object
+      properties:
+        patientId: *id004
+        reason:
+          type: string
+          enum:
+          - UNCONSCIOUS_PATIENT
+          - LIFE_THREATENING
+          - UNABLE_TO_CONSENT
+          - OTHER
+        justification:
+          type: string
+          minLength: 20
+          maxLength: 500
+        password:
+          type: string
+          description: Reautenticación del profesional
+      required:
+      - patientId
+      - reason
+      - justification
+      - password
+    EmergencyAccess:
+      type: object
+      properties:
+        emergencyAccessId: *id004
+        patient:
+          $ref: '#/components/schemas/PersonSummary'
+        professional:
+          $ref: '#/components/schemas/PersonSummary'
+        reason: *id005
+        justification: *id005
+        startsAt: *id012
+        endsAt: *id012
+        scope: *id013
+        reviewStatus:
+          type: string
+          enum:
+          - PENDING
+          - JUSTIFIED
+          - NOT_JUSTIFIED
+        reviewedBy:
+          oneOf:
+          - $ref: '#/components/schemas/PersonSummary'
+          - type: 'null'
+        reviewObservation:
+          oneOf:
+          - *id005
+          - type: 'null'
+      required:
+      - emergencyAccessId
+      - patient
+      - professional
+      - reason
+      - justification
+      - startsAt
+      - endsAt
+      - scope
+      - reviewStatus
+    EmergencyAccessPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmergencyAccess'
+        page: *id001
+        size: *id001
+        total: *id001
+      required:
+      - items
+      - page
+      - size
+      - total
+    ReviewEmergencyAccess:
+      type: object
+      properties:
+        decision:
+          type: string
+          enum:
+          - JUSTIFIED
+          - NOT_JUSTIFIED
+        observation:
+          type: string
+          minLength: 5
+      required:
+      - decision
+      - observation
+    AccessRecord:
+      type: object
+      properties:
+        recordId: *id004
+        accessedAt: *id012
+        actor:
+          $ref: '#/components/schemas/PersonSummary'
+        establishment:
+          oneOf:
+          - $ref: '#/components/schemas/EstablishmentSummary'
+          - type: 'null'
+        category:
+          $ref: '#/components/schemas/ClinicalCategory'
+        resourceDescription:
+          type: string
+          description: Ej. "Resumen clínico", sin datos clínicos
+        legalBasis:
+          type: string
+          enum:
+          - CONSENT
+          - EMERGENCY
+          - OWNER
+        consentId:
+          oneOf:
+          - *id004
+          - type: 'null'
+        emergencyAccessId:
+          oneOf:
+          - *id004
+          - type: 'null'
+      required:
+      - recordId
+      - accessedAt
+      - actor
+      - establishment
+      - category
+      - legalBasis
+    AccessRecordPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccessRecord'
+        page: *id001
+        size: *id001
+        total: *id001
+      required:
+      - items
+      - page
+      - size
+      - total
+    AccessRecordDetail:
+      allOf:
+      - $ref: '#/components/schemas/AccessRecord'
+      - type: object
+        properties:
+          consentAtAccessTime:
+            oneOf:
+            - $ref: '#/components/schemas/Consent'
+            - type: 'null'
+          emergencyAccess:
+            oneOf:
+            - $ref: '#/components/schemas/EmergencyAccess'
+            - type: 'null'
+    VerificationResult:
+      type: object
+      properties:
+        result:
+          type: string
+          enum:
+          - MATCH_ANCHORED
+          - MATCH_PENDING_ANCHOR
+          - MISMATCH
+          - UNVERIFIABLE
+        checkedAt: *id012
+        anchoredAt:
+          oneOf:
+          - *id012
+          - type: 'null'
+        transactionHash:
+          oneOf:
+          - *id005
+          - type: 'null'
+        contentHash:
+          oneOf:
+          - *id005
+          - type: 'null'
+      required:
+      - result
+      - checkedAt
+    Notification:
+      type: object
+      properties:
+        notificationId: *id004
+        type:
+          type: string
+          enum:
+          - ACCESS_REQUESTED
+          - CONSENT_GRANTED
+          - CONSENT_DENIED
+          - CONSENT_REVOKED
+          - EMERGENCY_ACCESS
+          - EMERGENCY_OVERUSE
+          - HIGH_PRIORITY_ALERT
+        title: *id005
+        message: *id005
+        createdAt: *id012
+        read: *id014
+        link:
+          type: object
+          properties:
+            kind: *id005
+            id: *id004
+          description: Destino para navegar (deep link)
+      required:
+      - notificationId
+      - type
+      - title
+      - message
+      - createdAt
+      - read
+    NotificationPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+        page: *id001
+        size: *id001
+        total: *id001
+      required:
+      - items
+      - page
+      - size
+      - total
+    UnreadCount:
+      type: object
+      properties:
+        unread: *id001
+      required:
+      - unread
+    AuthorizationCheckRequest:
+      type: object
+      properties:
+        actorId: *id004
+        role: *id005
+        patientId: *id004
+        category:
+          $ref: '#/components/schemas/ClinicalCategory'
+      required:
+      - actorId
+      - role
+      - patientId
+      - category
+    AuthorizationCheckResponse:
+      type: object
+      properties:
+        decision:
+          type: string
+          enum:
+          - GRANTED
+          - DENIED
+        legalBasis:
+          oneOf:
+          - type: string
+            enum:
+            - CONSENT
+            - EMERGENCY
+            - OWNER
+          - type: 'null'
+        consentId:
+          oneOf:
+          - *id004
+          - type: 'null'
+        emergencyAccessId:
+          oneOf:
+          - *id004
+          - type: 'null'
+        allowedCategories: *id013
+        validUntil:
+          oneOf:
+          - *id012
+          - type: 'null'
+        denialReason:
+          oneOf:
+          - type: string
+            enum:
+            - NO_CONSENT
+            - OUT_OF_SCOPE
+            - EXPIRED
+            - ACCOUNT_INACTIVE
+          - type: 'null'
+      required:
+      - decision
+    RecordAccessRequest:
+      type: object
+      properties:
+        actorId: *id004
+        role: *id005
+        patientId: *id004
+        category:
+          $ref: '#/components/schemas/ClinicalCategory'
+        resourceDescription: *id005
+        resourceIds:
+          type: array
+          items: *id005
+        legalBasis:
+          type: string
+          enum:
+          - CONSENT
+          - EMERGENCY
+          - OWNER
+        consentId:
+          oneOf:
+          - *id004
+          - type: 'null'
+        emergencyAccessId:
+          oneOf:
+          - *id004
+          - type: 'null'
+      required:
+      - actorId
+      - role
+      - patientId
+      - category
+      - resourceDescription
+      - legalBasis
+    RecordAccessResponse:
+      type: object
+      properties:
+        recordId: *id004
+      required:
+      - recordId
+    PatientAuthorizationStatus:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - AUTHORIZED
+          - PENDING
+          - NONE
+          - EMERGENCY_ACTIVE
+        validUntil:
+          oneOf:
+          - *id012
+          - type: 'null'
+      required:
+      - status

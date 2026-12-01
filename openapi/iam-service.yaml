@@ -1,0 +1,831 @@
+openapi: 3.1.0
+info:
+  title: SaludConecta – Identity & Access Management
+  version: 1.0.0
+  description: Cuentas, sesiones, roles, establecimientos y JWT.
+servers:
+- url: http://localhost:8080
+  description: API Gateway (rutas /api/v1)
+- url: http://localhost:5101
+  description: Servicio directo (incluye /internal/v1)
+security:
+- bearerAuth: []
+paths:
+  /api/v1/patient-accounts:
+    post:
+      summary: Registrar paciente
+      operationId: postPatientAccounts
+      tags:
+      - IAM
+      description: 'Roles: Público. Trazabilidad: US001, RF-01.'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterPatientRequest'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountCreated'
+        '400': &id001
+          description: Solicitud inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409': &id003
+          description: Conflicto con el estado actual
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/sessions:
+    post:
+      summary: Iniciar sesión
+      operationId: postSessions
+      tags:
+      - IAM
+      description: 'Roles: Público. Trazabilidad: US002, RF-02.'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignInRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '400': *id001
+        '401': &id002
+          description: No autenticado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '423': &id009
+          description: Cuenta bloqueada temporalmente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/sessions/refresh:
+    post:
+      summary: Renovar sesión (rota el refresh token)
+      operationId: postSessionsRefresh
+      tags:
+      - IAM
+      description: 'Roles: Público con refresh token. Trazabilidad: US002, TS001.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '401': *id002
+  /api/v1/sessions/current:
+    delete:
+      summary: Cerrar sesión
+      operationId: deleteSessionsCurrent
+      tags:
+      - IAM
+      description: 'Roles: Autenticado. Trazabilidad: US002.'
+      responses:
+        '204':
+          description: OK
+        '401': *id002
+  /api/v1/me:
+    get:
+      summary: Perfil propio
+      operationId: getMe
+      tags:
+      - IAM
+      description: 'Roles: Autenticado. Trazabilidad: US006, RF-04.'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '401': *id002
+  /api/v1/me/contact:
+    patch:
+      summary: Actualizar contacto
+      operationId: patchMeContact
+      tags:
+      - IAM
+      description: 'Roles: Autenticado. Trazabilidad: US006.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateContactRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '400': *id001
+        '401': *id002
+        '409': *id003
+  /api/v1/professional-accounts:
+    post:
+      summary: Registrar profesional
+      operationId: postProfessionalAccounts
+      tags:
+      - IAM
+      description: 'Roles: ADMIN. Trazabilidad: US004, RF-03.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterProfessionalRequest'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountCreated'
+        '400': *id001
+        '401': *id002
+        '403': &id006
+          description: Sin permiso o sin consentimiento vigente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409': *id003
+    get:
+      summary: Listar/buscar profesionales
+      operationId: getProfessionalAccounts
+      tags:
+      - IAM
+      description: 'Roles: ADMIN. Trazabilidad: US004, US005.'
+      parameters:
+      - name: document
+        in: query
+        required: false
+        schema: &id004
+          type: string
+      - name: establishmentId
+        in: query
+        required: false
+        schema: &id007
+          type: string
+          format: uuid
+      - name: profession
+        in: query
+        required: false
+        schema: *id004
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - ACTIVE
+          - LOCKED
+          - INACTIVE
+      - name: page
+        in: query
+        required: false
+        schema: &id005
+          type: integer
+      - name: size
+        in: query
+        required: false
+        schema: *id005
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfessionalAccountPage'
+        '401': *id002
+        '403': *id006
+  /api/v1/professional-accounts/{accountId}:
+    get:
+      summary: Detalle de profesional
+      operationId: getProfessionalAccountsAccountid
+      tags:
+      - IAM
+      description: 'Roles: ADMIN. Trazabilidad: US005.'
+      parameters:
+      - name: accountId
+        in: path
+        required: true
+        schema: *id007
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfessionalAccount'
+        '401': *id002
+        '403': *id006
+        '404': &id008
+          description: No encontrado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/professional-accounts/{accountId}/deactivation:
+    patch:
+      summary: Desactivar profesional y revocar sesiones
+      operationId: patchProfessionalAccountsAccountidDeactivation
+      tags:
+      - IAM
+      description: 'Roles: ADMIN. Trazabilidad: US005, RF-03.'
+      parameters:
+      - name: accountId
+        in: path
+        required: true
+        schema: *id007
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeactivationRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfessionalAccount'
+        '401': *id002
+        '403': *id006
+        '404': *id008
+        '409': *id003
+  /api/v1/establishments:
+    get:
+      summary: Establecimientos de la red
+      operationId: getEstablishments
+      tags:
+      - IAM
+      description: 'Roles: ADMIN, PROFESSIONAL. Trazabilidad: US004.'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Establishment'
+        '401': *id002
+  /.well-known/jwks.json:
+    get:
+      summary: Claves públicas JWT
+      operationId: getJwks.json
+      tags:
+      - IAM
+      description: 'Roles: Público. Trazabilidad: TS002.'
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Jwks'
+  /internal/v1/users/{userId}:
+    get:
+      summary: Datos de un usuario
+      operationId: getInternalUsersUserid
+      tags:
+      - IAM
+      description: 'Roles: SERVICE. Trazabilidad: US027.'
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema: *id007
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalUser'
+        '401': *id002
+        '404': *id008
+  /internal/v1/patient-accounts:
+    get:
+      summary: Resolver paciente por documento
+      operationId: getInternalPatientAccounts
+      tags:
+      - IAM
+      description: 'Roles: SERVICE. Trazabilidad: US015.'
+      parameters:
+      - name: documentType
+        in: query
+        required: true
+        schema:
+          $ref: '#/components/schemas/DocumentType'
+      - name: documentNumber
+        in: query
+        required: true
+        schema: *id004
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalUser'
+        '401': *id002
+        '404': *id008
+  /internal/v1/service-tokens:
+    post:
+      summary: Token de servicio (client credentials)
+      operationId: postInternalServiceTokens
+      tags:
+      - IAM
+      description: 'Roles: Público interno. Trazabilidad: TS002.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceTokenRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceTokenResponse'
+        '401': *id002
+  /internal/v1/credentials/verify:
+    post:
+      summary: Reautenticación (cuenta como intento fallido si es inválida)
+      operationId: postInternalCredentialsVerify
+      tags:
+      - IAM
+      description: 'Roles: SERVICE. Trazabilidad: US035.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyCredentialsRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerifyCredentialsResponse'
+        '401': *id002
+        '423': *id009
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ProblemDetails:
+      type: object
+      properties:
+        type: *id004
+        title: *id004
+        status: *id005
+        detail: *id004
+        instance: *id004
+        correlationId: *id004
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items: *id004
+          description: Errores de validación por campo
+      required:
+      - type
+      - title
+      - status
+    DocumentType:
+      type: string
+      enum:
+      - DNI
+      - CE
+      - PASSPORT
+    Role:
+      type: string
+      enum:
+      - PATIENT
+      - PROFESSIONAL
+      - ADMIN
+    ClinicalCategory:
+      type: string
+      enum:
+      - ALLERGIES
+      - CONDITIONS
+      - MEDICATIONS
+      - OBSERVATIONS
+      - ENCOUNTERS
+      - DOCUMENTS
+    InformationStatus:
+      type: string
+      enum:
+      - AVAILABLE
+      - PARTIAL
+      - NOT_AVAILABLE
+      - NOT_AUTHORIZED
+      description: NOT_AVAILABLE nunca significa ausencia clínica
+    Provenance:
+      type: object
+      properties:
+        sourceId: *id004
+        establishmentId: *id004
+        establishmentName: *id004
+        recordedAt:
+          oneOf:
+          - &id010
+            type: string
+            format: date-time
+          - type: 'null'
+        author:
+          oneOf:
+          - *id004
+          - type: 'null'
+        validationStatus:
+          type: string
+          enum:
+          - VALIDATED
+          - NOT_VALIDATED
+          - UNKNOWN
+      required:
+      - sourceId
+      - establishmentName
+    SourceCoverage:
+      type: object
+      properties:
+        sourceId: *id004
+        name: *id004
+        status:
+          type: string
+          enum:
+          - RESPONDED
+          - UNAVAILABLE
+          - ERROR
+          - UPDATING
+        lastUpdatedAt:
+          oneOf:
+          - *id010
+          - type: 'null'
+      required:
+      - sourceId
+      - name
+      - status
+    Coverage:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - COMPLETE
+          - PARTIAL
+          - NONE
+        lastUpdatedAt:
+          oneOf:
+          - *id010
+          - type: 'null'
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/SourceCoverage'
+      required:
+      - status
+      - sources
+    RegisterPatientRequest:
+      type: object
+      properties:
+        documentType:
+          $ref: '#/components/schemas/DocumentType'
+        documentNumber:
+          type: string
+          description: 'DNI: 8 dígitos; CE: hasta 12'
+        firstNames: *id004
+        lastNames: *id004
+        email:
+          type: string
+          format: email
+        phone:
+          oneOf:
+          - *id004
+          - type: 'null'
+        password:
+          type: string
+          minLength: 8
+      required:
+      - documentType
+      - documentNumber
+      - firstNames
+      - lastNames
+      - email
+      - password
+    AccountCreated:
+      type: object
+      properties:
+        accountId: *id007
+        patientId:
+          oneOf:
+          - *id007
+          - type: 'null'
+      required:
+      - accountId
+    SignInRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password: *id004
+      required:
+      - email
+      - password
+    RefreshRequest:
+      type: object
+      properties:
+        refreshToken: *id004
+      required:
+      - refreshToken
+    TokenResponse:
+      type: object
+      properties:
+        accessToken: *id004
+        expiresIn:
+          type: integer
+          description: segundos
+        refreshToken: *id004
+        role:
+          $ref: '#/components/schemas/Role'
+      required:
+      - accessToken
+      - expiresIn
+      - refreshToken
+      - role
+    ServiceTokenResponse:
+      type: object
+      description: Token de servicio (client credentials). No se renueva; al vencer se solicita uno nuevo.
+      properties:
+        accessToken: *id004
+        expiresIn:
+          type: integer
+          description: segundos
+        role:
+          type: string
+          enum:
+          - SERVICE
+      required:
+      - accessToken
+      - expiresIn
+      - role
+    Profile:
+      type: object
+      properties:
+        accountId: *id007
+        role:
+          $ref: '#/components/schemas/Role'
+        firstNames: *id004
+        lastNames: *id004
+        email: *id004
+        phone:
+          oneOf:
+          - *id004
+          - type: 'null'
+        documentType:
+          $ref: '#/components/schemas/DocumentType'
+        documentNumber: *id004
+        patientId:
+          oneOf:
+          - *id007
+          - type: 'null'
+        establishment:
+          oneOf:
+          - $ref: '#/components/schemas/EstablishmentSummary'
+          - type: 'null'
+        profession:
+          oneOf:
+          - *id004
+          - type: 'null'
+      required:
+      - accountId
+      - role
+      - firstNames
+      - lastNames
+      - email
+      - documentType
+      - documentNumber
+    UpdateContactRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        phone:
+          oneOf:
+          - *id004
+          - type: 'null'
+    EstablishmentSummary:
+      type: object
+      properties:
+        establishmentId: *id007
+        name: *id004
+      required:
+      - establishmentId
+      - name
+    Establishment:
+      type: object
+      properties:
+        establishmentId: *id007
+        name: *id004
+        level:
+          type: string
+          description: I-1 … III-1
+        district: *id004
+      required:
+      - establishmentId
+      - name
+      - level
+    RegisterProfessionalRequest:
+      type: object
+      properties:
+        documentType:
+          $ref: '#/components/schemas/DocumentType'
+        documentNumber: *id004
+        firstNames: *id004
+        lastNames: *id004
+        email:
+          type: string
+          format: email
+        profession:
+          type: string
+          enum:
+          - PHYSICIAN
+          - NURSE
+          - OBSTETRICIAN
+          - DENTIST
+          - PSYCHOLOGIST
+          - NUTRITIONIST
+          - OTHER
+        establishmentId: *id007
+        temporaryPassword:
+          type: string
+          minLength: 8
+          description: Contraseña inicial que el administrador entrega al profesional.
+      required:
+      - documentType
+      - documentNumber
+      - firstNames
+      - lastNames
+      - email
+      - profession
+      - establishmentId
+      - temporaryPassword
+    ProfessionalAccount:
+      type: object
+      properties:
+        accountId: *id007
+        fullName: *id004
+        documentNumber: *id004
+        email: *id004
+        profession: *id004
+        establishment:
+          $ref: '#/components/schemas/EstablishmentSummary'
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - LOCKED
+          - INACTIVE
+        createdAt: *id010
+      required:
+      - accountId
+      - fullName
+      - documentNumber
+      - email
+      - profession
+      - establishment
+      - status
+    ProfessionalAccountPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProfessionalAccount'
+        page: *id005
+        size: *id005
+        total: *id005
+      required:
+      - items
+      - page
+      - size
+      - total
+    DeactivationRequest:
+      type: object
+      properties:
+        reason: *id004
+      required:
+      - reason
+    Jwks:
+      type: object
+      properties:
+        keys:
+          type: array
+          items:
+            type: object
+      required:
+      - keys
+    InternalUser:
+      type: object
+      properties:
+        userId: *id007
+        role:
+          $ref: '#/components/schemas/Role'
+        fullName: *id004
+        establishment:
+          oneOf:
+          - $ref: '#/components/schemas/EstablishmentSummary'
+          - type: 'null'
+        patientId:
+          oneOf:
+          - *id007
+          - type: 'null'
+        documentType:
+          oneOf:
+          - $ref: '#/components/schemas/DocumentType'
+          - type: 'null'
+        documentNumber:
+          oneOf:
+          - *id004
+          - type: 'null'
+        birthDate:
+          oneOf:
+          - type: string
+            format: date
+          - type: 'null'
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - LOCKED
+          - INACTIVE
+        hasAccount:
+          type: boolean
+          description: false = paciente conocido (registro de identidad) sin cuenta en la app
+      required:
+      - userId
+      - role
+      - fullName
+    ServiceTokenRequest:
+      type: object
+      properties:
+        clientId: *id004
+        clientSecret: *id004
+      required:
+      - clientId
+      - clientSecret
+    VerifyCredentialsRequest:
+      type: object
+      properties:
+        accountId: *id007
+        password: *id004
+      required:
+      - accountId
+      - password
+    VerifyCredentialsResponse:
+      type: object
+      properties:
+        valid:
+          type: boolean
+      required:
+      - valid

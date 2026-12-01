@@ -1,0 +1,816 @@
+{
+  "resourceType": "Bundle",
+  "type": "transaction",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Organization",
+        "id": "hospital-regional",
+        "name": "Hospital Regional"
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Organization/hospital-regional"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Practitioner",
+        "id": "dra-salas",
+        "name": [
+          {
+            "text": "Ana Salas"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Practitioner/dra-salas"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Practitioner",
+        "id": "dr-vega",
+        "name": [
+          {
+            "text": "Martín Vega"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Practitioner/dr-vega"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "rosa",
+        "identifier": [
+          {
+            "system": "urn:pe:dni",
+            "value": "70000001"
+          }
+        ],
+        "name": [
+          {
+            "family": "Huamán",
+            "given": [
+              "Rosa"
+            ]
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1974-03-15"
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Patient/rosa"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "jorge",
+        "identifier": [
+          {
+            "system": "urn:pe:dni",
+            "value": "70000003"
+          }
+        ],
+        "name": [
+          {
+            "family": "Quispe",
+            "given": [
+              "Jorge"
+            ]
+          }
+        ],
+        "gender": "male",
+        "birthDate": "1959-11-23"
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Patient/jorge"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Condition",
+        "id": "c-rosa-dm2-h",
+        "subject": {
+          "reference": "Patient/rosa"
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/sid/icd-10",
+              "code": "E11",
+              "display": "Diabetes mellitus tipo 2"
+            }
+          ],
+          "text": "Diabetes mellitus tipo 2"
+        },
+        "onsetDateTime": "2019-06-01",
+        "recorder": {
+          "reference": "Practitioner/dra-salas"
+        },
+        "recordedDate": "2026-09-20"
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Condition/c-rosa-dm2-h"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationStatement",
+        "id": "m-rosa-metformina-h",
+        "status": "active",
+        "subject": {
+          "reference": "Patient/rosa"
+        },
+        "medicationCodeableConcept": {
+          "coding": [
+            {
+              "system": "urn:saludconecta:medication",
+              "code": "metformin-850",
+              "display": "Metformina 850 mg"
+            }
+          ],
+          "text": "Metformina 850 mg"
+        },
+        "effectivePeriod": {
+          "start": "2026-09-20"
+        },
+        "informationSource": {
+          "reference": "Practitioner/dra-salas"
+        },
+        "dosage": [
+          {
+            "text": "1 tableta cada 12 horas"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "MedicationStatement/m-rosa-metformina-h"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationStatement",
+        "id": "m-rosa-amoxicilina",
+        "status": "active",
+        "subject": {
+          "reference": "Patient/rosa"
+        },
+        "medicationCodeableConcept": {
+          "coding": [
+            {
+              "system": "urn:saludconecta:medication",
+              "code": "amoxicillin-500",
+              "display": "Amoxicilina 500 mg"
+            },
+            {
+              "system": "urn:saludconecta:substance",
+              "code": "penicillin"
+            }
+          ],
+          "text": "Amoxicilina 500 mg"
+        },
+        "effectivePeriod": {
+          "start": "2026-11-25"
+        },
+        "informationSource": {
+          "reference": "Practitioner/dr-vega"
+        },
+        "dosage": [
+          {
+            "text": "1 cápsula cada 8 horas por 7 días"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "MedicationStatement/m-rosa-amoxicilina"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "o-rosa-glu-3",
+        "status": "final",
+        "subject": {
+          "reference": "Patient/rosa"
+        },
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2345-7",
+              "display": "Glucosa"
+            }
+          ],
+          "text": "Glucosa"
+        },
+        "valueQuantity": {
+          "value": 210,
+          "unit": "mg/dL"
+        },
+        "referenceRange": [
+          {
+            "low": {
+              "value": 70,
+              "unit": "mg/dL"
+            },
+            "high": {
+              "value": 100,
+              "unit": "mg/dL"
+            }
+          }
+        ],
+        "interpretation": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation",
+                "code": "H"
+              }
+            ]
+          }
+        ],
+        "effectiveDateTime": "2026-09-20T07:45:00-05:00",
+        "performer": [
+          {
+            "reference": "Practitioner/dra-salas"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation/o-rosa-glu-3"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "o-rosa-glu-4",
+        "status": "final",
+        "subject": {
+          "reference": "Patient/rosa"
+        },
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2345-7",
+              "display": "Glucosa"
+            }
+          ],
+          "text": "Glucosa"
+        },
+        "valueQuantity": {
+          "value": 420,
+          "unit": "mg/dL"
+        },
+        "referenceRange": [
+          {
+            "low": {
+              "value": 70,
+              "unit": "mg/dL"
+            },
+            "high": {
+              "value": 100,
+              "unit": "mg/dL"
+            }
+          }
+        ],
+        "interpretation": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation",
+                "code": "HH"
+              }
+            ]
+          }
+        ],
+        "effectiveDateTime": "2026-11-25T22:10:00-05:00",
+        "performer": [
+          {
+            "reference": "Practitioner/dr-vega"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation/o-rosa-glu-4"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "o-rosa-hba1c-2",
+        "status": "final",
+        "subject": {
+          "reference": "Patient/rosa"
+        },
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "4548-4",
+              "display": "Hemoglobina A1c"
+            }
+          ],
+          "text": "Hemoglobina A1c"
+        },
+        "valueQuantity": {
+          "value": 7.6,
+          "unit": "%"
+        },
+        "referenceRange": [
+          {
+            "low": {
+              "value": 4,
+              "unit": "%"
+            },
+            "high": {
+              "value": 5.6,
+              "unit": "%"
+            }
+          }
+        ],
+        "interpretation": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation",
+                "code": "H"
+              }
+            ]
+          }
+        ],
+        "effectiveDateTime": "2026-09-20T07:45:00-05:00",
+        "performer": [
+          {
+            "reference": "Practitioner/dra-salas"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation/o-rosa-hba1c-2"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "o-rosa-crea-1",
+        "status": "final",
+        "subject": {
+          "reference": "Patient/rosa"
+        },
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2160-0",
+              "display": "Creatinina"
+            }
+          ],
+          "text": "Creatinina"
+        },
+        "valueQuantity": {
+          "value": 0.9,
+          "unit": "mg/dL"
+        },
+        "referenceRange": [
+          {
+            "low": {
+              "value": 0.5,
+              "unit": "mg/dL"
+            },
+            "high": {
+              "value": 1.1,
+              "unit": "mg/dL"
+            }
+          }
+        ],
+        "interpretation": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation",
+                "code": "N"
+              }
+            ]
+          }
+        ],
+        "effectiveDateTime": "2026-09-20T07:45:00-05:00",
+        "performer": [
+          {
+            "reference": "Practitioner/dra-salas"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation/o-rosa-crea-1"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "e-rosa-3",
+        "status": "finished",
+        "subject": {
+          "reference": "Patient/rosa"
+        },
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB"
+        },
+        "period": {
+          "start": "2026-09-20T07:30:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Consulta de Endocrinología (referida)"
+          }
+        ],
+        "participant": [
+          {
+            "individual": {
+              "reference": "Practitioner/dra-salas"
+            }
+          }
+        ],
+        "serviceProvider": {
+          "reference": "Organization/hospital-regional"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Encounter/e-rosa-3"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "e-rosa-4",
+        "status": "finished",
+        "subject": {
+          "reference": "Patient/rosa"
+        },
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "EMER"
+        },
+        "period": {
+          "start": "2026-11-25T21:50:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Hiperglucemia"
+          }
+        ],
+        "participant": [
+          {
+            "individual": {
+              "reference": "Practitioner/dr-vega"
+            }
+          }
+        ],
+        "serviceProvider": {
+          "reference": "Organization/hospital-regional"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Encounter/e-rosa-4"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "d-rosa-contra-1",
+        "status": "current",
+        "masterIdentifier": {
+          "system": "urn:saludconecta:document",
+          "value": "CREF-2026-0001"
+        },
+        "type": {
+          "coding": [
+            {
+              "system": "urn:saludconecta:doc-type",
+              "code": "counter-referral",
+              "display": "Contrarreferencia"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/rosa"
+        },
+        "date": "2026-09-20T12:00:00-05:00",
+        "description": "Contrarreferencia de Endocrinología",
+        "author": [
+          {
+            "reference": "Practitioner/dra-salas"
+          }
+        ],
+        "custodian": {
+          "reference": "Organization/hospital-regional"
+        },
+        "content": [
+          {
+            "attachment": {
+              "contentType": "application/pdf",
+              "title": "Contrarreferencia de Endocrinología",
+              "data": "JVBERi0xLjMKJZOMi54gUmVwb3J0TGFiIEdlbmVyYXRlZCBQREYgZG9jdW1lbnQgKG9wZW5zb3VyY2UpCjEgMCBvYmoKPDwKL0YxIDIgMCBSIC9GMiAzIDAgUgo+PgplbmRvYmoKMiAwIG9iago8PAovQmFzZUZvbnQgL0hlbHZldGljYSAvRW5jb2RpbmcgL1dpbkFuc2lFbmNvZGluZyAvTmFtZSAvRjEgL1N1YnR5cGUgL1R5cGUxIC9UeXBlIC9Gb250Cj4+CmVuZG9iagozIDAgb2JqCjw8Ci9CYXNlRm9udCAvSGVsdmV0aWNhLUJvbGQgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgL05hbWUgL0YyIC9TdWJ0eXBlIC9UeXBlMSAvVHlwZSAvRm9udAo+PgplbmRvYmoKNCAwIG9iago8PAovQ29udGVudHMgOCAwIFIgL01lZGlhQm94IFsgMCAwIDU5NS4yNzU2IDg0MS44ODk4IF0gL1BhcmVudCA3IDAgUiAvUmVzb3VyY2VzIDw8Ci9Gb250IDEgMCBSIC9Qcm9jU2V0IFsgL1BERiAvVGV4dCAvSW1hZ2VCIC9JbWFnZUMgL0ltYWdlSSBdCj4+IC9Sb3RhdGUgMCAvVHJhbnMgPDwKCj4+IAogIC9UeXBlIC9QYWdlCj4+CmVuZG9iago1IDAgb2JqCjw8Ci9QYWdlTW9kZSAvVXNlTm9uZSAvUGFnZXMgNyAwIFIgL1R5cGUgL0NhdGFsb2cKPj4KZW5kb2JqCjYgMCBvYmoKPDwKL0F1dGhvciAoYW5vbnltb3VzKSAvQ3JlYXRpb25EYXRlIChEOjIwMjYxMjAxMTI1NjI4LTA1JzAwJykgL0NyZWF0b3IgKGFub255bW91cykgL0tleXdvcmRzICgpIC9Nb2REYXRlIChEOjIwMjYxMjAxMTI1NjI4LTA1JzAwJykgL1Byb2R1Y2VyIChSZXBvcnRMYWIgUERGIExpYnJhcnkgLSBcKG9wZW5zb3VyY2VcKSkgCiAgL1N1YmplY3QgKHVuc3BlY2lmaWVkKSAvVGl0bGUgKHVudGl0bGVkKSAvVHJhcHBlZCAvRmFsc2UKPj4KZW5kb2JqCjcgMCBvYmoKPDwKL0NvdW50IDEgL0tpZHMgWyA0IDAgUiBdIC9UeXBlIC9QYWdlcwo+PgplbmRvYmoKOCAwIG9iago8PAovRmlsdGVyIFsgL0FTQ0lJODVEZWNvZGUgL0ZsYXRlRGVjb2RlIF0gL0xlbmd0aCAzNjAKPj4Kc3RyZWFtCkdhcm88Yj4sci8mNFE/bE1TIVxlKVdFbTVXJm1PUyZXJl4kKUhQTiJOZi9qYjBsaWNmSXVlPkAuPXVrUz1dYDJ0YlpHdVcka1tDLSFyIT46OSooLz8qWyVhOks3KFUoJVJRYVBBMElSNWBEOCwjJlVCPFpOWmhVODk/WjFTRjhEUSNBbjs3LWBlIy8xUzctY09ZQj87czFrTCstXUssIVU2bGJePF5bUHMiI1BgW0Y1LTVUOVxcWVIkQVE7Yk1OM1Q5amhpc0c3bnE+UWIoQTRtVERuRDUuaD1eVnVsSHNQLS0kZiY9cDZMcmptLkNjS2dDWUtRQz9tXGlOLVtIaj0uJSJkTGpGYUVmbU9tMEFIQCw/MiloQlVCYEBsNGRJaGZgS1IxVXM7NT9tVjovW1pMPW5bU3NFYk1qRj1QIkg8SSJeLypqMm1GWGVYYywnY1NGM0VmRnJUPSRYTG4vcF1NPzlMRk5+PmVuZHN0cmVhbQplbmRvYmoKeHJlZgowIDkKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDYxIDAwMDAwIG4gCjAwMDAwMDAxMDIgMDAwMDAgbiAKMDAwMDAwMDIwOSAwMDAwMCBuIAowMDAwMDAwMzIxIDAwMDAwIG4gCjAwMDAwMDA1MjQgMDAwMDAgbiAKMDAwMDAwMDU5MiAwMDAwMCBuIAowMDAwMDAwODUzIDAwMDAwIG4gCjAwMDAwMDA5MTIgMDAwMDAgbiAKdHJhaWxlcgo8PAovSUQgCls8NTQ0OTc5NWZkOGI3Y2YzYWEzNWI0ZTg0NzVlMjFlZDg+PDU0NDk3OTVmZDhiN2NmM2FhMzViNGU4NDc1ZTIxZWQ4Pl0KJSBSZXBvcnRMYWIgZ2VuZXJhdGVkIFBERiBkb2N1bWVudCAtLSBkaWdlc3QgKG9wZW5zb3VyY2UpCgovSW5mbyA2IDAgUgovUm9vdCA1IDAgUgovU2l6ZSA5Cj4+CnN0YXJ0eHJlZgoxMzYyCiUlRU9GCg=="
+            }
+          }
+        ],
+        "relatesTo": [
+          {
+            "code": "appends",
+            "target": {
+              "identifier": {
+                "system": "urn:saludconecta:document",
+                "value": "REF-2026-0001"
+              }
+            }
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "DocumentReference/d-rosa-contra-1"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "d-rosa-epi-1",
+        "status": "current",
+        "masterIdentifier": {
+          "system": "urn:saludconecta:document",
+          "value": "EPI-2026-0001"
+        },
+        "type": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "18842-5",
+              "display": "Discharge summary"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/rosa"
+        },
+        "date": "2026-11-26T18:00:00-05:00",
+        "description": "Epicrisis - Emergencia por hiperglucemia",
+        "author": [
+          {
+            "reference": "Practitioner/dr-vega"
+          }
+        ],
+        "custodian": {
+          "reference": "Organization/hospital-regional"
+        },
+        "content": [
+          {
+            "attachment": {
+              "contentType": "application/pdf",
+              "title": "Epicrisis - Emergencia por hiperglucemia",
+              "data": "JVBERi0xLjMKJZOMi54gUmVwb3J0TGFiIEdlbmVyYXRlZCBQREYgZG9jdW1lbnQgKG9wZW5zb3VyY2UpCjEgMCBvYmoKPDwKL0YxIDIgMCBSIC9GMiAzIDAgUgo+PgplbmRvYmoKMiAwIG9iago8PAovQmFzZUZvbnQgL0hlbHZldGljYSAvRW5jb2RpbmcgL1dpbkFuc2lFbmNvZGluZyAvTmFtZSAvRjEgL1N1YnR5cGUgL1R5cGUxIC9UeXBlIC9Gb250Cj4+CmVuZG9iagozIDAgb2JqCjw8Ci9CYXNlRm9udCAvSGVsdmV0aWNhLUJvbGQgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgL05hbWUgL0YyIC9TdWJ0eXBlIC9UeXBlMSAvVHlwZSAvRm9udAo+PgplbmRvYmoKNCAwIG9iago8PAovQ29udGVudHMgOCAwIFIgL01lZGlhQm94IFsgMCAwIDU5NS4yNzU2IDg0MS44ODk4IF0gL1BhcmVudCA3IDAgUiAvUmVzb3VyY2VzIDw8Ci9Gb250IDEgMCBSIC9Qcm9jU2V0IFsgL1BERiAvVGV4dCAvSW1hZ2VCIC9JbWFnZUMgL0ltYWdlSSBdCj4+IC9Sb3RhdGUgMCAvVHJhbnMgPDwKCj4+IAogIC9UeXBlIC9QYWdlCj4+CmVuZG9iago1IDAgb2JqCjw8Ci9QYWdlTW9kZSAvVXNlTm9uZSAvUGFnZXMgNyAwIFIgL1R5cGUgL0NhdGFsb2cKPj4KZW5kb2JqCjYgMCBvYmoKPDwKL0F1dGhvciAoYW5vbnltb3VzKSAvQ3JlYXRpb25EYXRlIChEOjIwMjYxMjAxMTI1NjI4LTA1JzAwJykgL0NyZWF0b3IgKGFub255bW91cykgL0tleXdvcmRzICgpIC9Nb2REYXRlIChEOjIwMjYxMjAxMTI1NjI4LTA1JzAwJykgL1Byb2R1Y2VyIChSZXBvcnRMYWIgUERGIExpYnJhcnkgLSBcKG9wZW5zb3VyY2VcKSkgCiAgL1N1YmplY3QgKHVuc3BlY2lmaWVkKSAvVGl0bGUgKHVudGl0bGVkKSAvVHJhcHBlZCAvRmFsc2UKPj4KZW5kb2JqCjcgMCBvYmoKPDwKL0NvdW50IDEgL0tpZHMgWyA0IDAgUiBdIC9UeXBlIC9QYWdlcwo+PgplbmRvYmoKOCAwIG9iago8PAovRmlsdGVyIFsgL0FTQ0lJODVEZWNvZGUgL0ZsYXRlRGVjb2RlIF0gL0xlbmd0aCAzNTYKPj4Kc3RyZWFtCkdhcnAnXWwmSFYnRiFEWDpOOGsmJ1gxa3VUUFEyJy5UNjgxXHQpcUNFMmJASE9iKjgxakFvdXAyS3VbSyk4OjA3LjBwM1hoaiIzYCJsXXNwQUlyZFE0UTZvVmpDNzdtIzBNQGM3LVJLQl5QTitbOGRMKTlPUz8+LEhJKWNWYUdrNSJsNytDNT5ESUZZLyhfLixWMlVdYGAhPTY6VjE9LjE/YmxbJlFnKUJZbFUxQk9iUDEiSDlwKDhWLmg3cyw9Z2g4ImZoUFBCYDohO1MxOHM7SiNMaipvUygoVCxpVT1LcjNWYmA2LW5ERjI7Nj1mQ0s+YzRhOW1QJyFMR0UhIyRTNyxWPikmRE9cbzRANkhhTXVUVlpzYTc+SnVjR04zTUMzLm82Rz8mWFhvSltxLUU0N1RvJChMTlxuNFlpSSIuQD9mcVU3RUI6KDNubHVpb0AxcTEzYzImXGJXWiU/LChcU34+ZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgOQowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwNjEgMDAwMDAgbiAKMDAwMDAwMDEwMiAwMDAwMCBuIAowMDAwMDAwMjA5IDAwMDAwIG4gCjAwMDAwMDAzMjEgMDAwMDAgbiAKMDAwMDAwMDUyNCAwMDAwMCBuIAowMDAwMDAwNTkyIDAwMDAwIG4gCjAwMDAwMDA4NTMgMDAwMDAgbiAKMDAwMDAwMDkxMiAwMDAwMCBuIAp0cmFpbGVyCjw8Ci9JRCAKWzxkZGY5MzJjNmU3NmE2MTA1ZGMzYmEwYWM4OTQzODZkZT48ZGRmOTMyYzZlNzZhNjEwNWRjM2JhMGFjODk0Mzg2ZGU+XQolIFJlcG9ydExhYiBnZW5lcmF0ZWQgUERGIGRvY3VtZW50IC0tIGRpZ2VzdCAob3BlbnNvdXJjZSkKCi9JbmZvIDYgMCBSCi9Sb290IDUgMCBSCi9TaXplIDkKPj4Kc3RhcnR4cmVmCjEzNTgKJSVFT0YK"
+            }
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "DocumentReference/d-rosa-epi-1"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "AllergyIntolerance",
+        "id": "a-jorge-aines",
+        "patient": {
+          "reference": "Patient/jorge"
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "code": {
+          "coding": [
+            {
+              "system": "urn:saludconecta:substance",
+              "code": "nsaid",
+              "display": "AINEs (antiinflamatorios)"
+            }
+          ],
+          "text": "AINEs (antiinflamatorios)"
+        },
+        "criticality": "high",
+        "recorder": {
+          "reference": "Practitioner/dr-vega"
+        },
+        "recordedDate": "2024-03-03",
+        "reaction": [
+          {
+            "manifestation": [
+              {
+                "text": "Broncoespasmo"
+              }
+            ]
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "AllergyIntolerance/a-jorge-aines"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Condition",
+        "id": "c-jorge-icc",
+        "subject": {
+          "reference": "Patient/jorge"
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/sid/icd-10",
+              "code": "I50",
+              "display": "Insuficiencia cardiaca"
+            }
+          ],
+          "text": "Insuficiencia cardiaca"
+        },
+        "onsetDateTime": "2022-10-10",
+        "recorder": {
+          "reference": "Practitioner/dr-vega"
+        },
+        "recordedDate": "2022-10-10"
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Condition/c-jorge-icc"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationStatement",
+        "id": "m-jorge-furosemida",
+        "status": "active",
+        "subject": {
+          "reference": "Patient/jorge"
+        },
+        "medicationCodeableConcept": {
+          "coding": [
+            {
+              "system": "urn:saludconecta:medication",
+              "code": "furosemide-40",
+              "display": "Furosemida 40 mg"
+            }
+          ],
+          "text": "Furosemida 40 mg"
+        },
+        "effectivePeriod": {
+          "start": "2022-10-10"
+        },
+        "informationSource": {
+          "reference": "Practitioner/dr-vega"
+        },
+        "dosage": [
+          {
+            "text": "1 tableta al día"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "MedicationStatement/m-jorge-furosemida"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "o-jorge-crea-1",
+        "status": "final",
+        "subject": {
+          "reference": "Patient/jorge"
+        },
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2160-0",
+              "display": "Creatinina"
+            }
+          ],
+          "text": "Creatinina"
+        },
+        "valueQuantity": {
+          "value": 1.6,
+          "unit": "mg/dL"
+        },
+        "referenceRange": [
+          {
+            "low": {
+              "value": 0.7,
+              "unit": "mg/dL"
+            },
+            "high": {
+              "value": 1.3,
+              "unit": "mg/dL"
+            }
+          }
+        ],
+        "interpretation": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation",
+                "code": "H"
+              }
+            ]
+          }
+        ],
+        "effectiveDateTime": "2026-10-02T10:00:00-05:00",
+        "performer": [
+          {
+            "reference": "Practitioner/dr-vega"
+          }
+        ]
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Observation/o-jorge-crea-1"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "e-jorge-1",
+        "status": "finished",
+        "subject": {
+          "reference": "Patient/jorge"
+        },
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "IMP"
+        },
+        "period": {
+          "start": "2026-10-01T15:00:00-05:00"
+        },
+        "reasonCode": [
+          {
+            "text": "Descompensación de insuficiencia cardiaca"
+          }
+        ],
+        "participant": [
+          {
+            "individual": {
+              "reference": "Practitioner/dr-vega"
+            }
+          }
+        ],
+        "serviceProvider": {
+          "reference": "Organization/hospital-regional"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Encounter/e-jorge-1"
+      }
+    }
+  ]
+}

@@ -1,0 +1,441 @@
+openapi: 3.1.0
+info:
+  title: SaludConecta – Clinical Integration
+  version: 1.0.0
+  description: Integración FHIR (solo lectura), ODS, hash por recurso y documentos.
+servers:
+- url: http://localhost:8080
+  description: API Gateway (rutas /api/v1)
+- url: http://localhost:5103
+  description: Servicio directo (incluye /internal/v1)
+security:
+- bearerAuth: []
+paths:
+  /api/v1/integration-runs:
+    post:
+      summary: Actualizar datos del paciente desde las fuentes
+      operationId: postIntegrationRuns
+      tags:
+      - Integration
+      description: 'Asíncrono: responde 202 y el cliente consulta el estado. 409 si ya hay un run RUNNING para el paciente.
+
+
+        Roles: PROFESSIONAL. Trazabilidad: US013, RF-15.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateIntegrationRun'
+      responses:
+        '202':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationRun'
+        '400':
+          description: Solicitud inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '401': &id001
+          description: No autenticado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403': &id002
+          description: Sin permiso o sin consentimiento vigente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Conflicto con el estado actual
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/integration-runs/{runId}:
+    get:
+      summary: Estado de una actualización
+      operationId: getIntegrationRunsRunid
+      tags:
+      - Integration
+      description: 'Roles: PROFESSIONAL. Trazabilidad: US013.'
+      parameters:
+      - name: runId
+        in: path
+        required: true
+        schema: &id003
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationRun'
+        '401': *id001
+        '403': *id002
+        '404': &id004
+          description: No encontrado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/integration-runs/{runId}/sources:
+    get:
+      summary: Estado por fuente
+      operationId: getIntegrationRunsRunidSources
+      tags:
+      - Integration
+      description: 'Roles: PROFESSIONAL. Trazabilidad: US014.'
+      parameters:
+      - name: runId
+        in: path
+        required: true
+        schema: *id003
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SourceResult'
+        '401': *id001
+        '403': *id002
+        '404': *id004
+  /api/v1/patients/{patientId}/integration-status:
+    get:
+      summary: Última cobertura del paciente
+      operationId: getPatientsPatientidIntegrationStatus
+      tags:
+      - Integration
+      description: 'Roles: PROFESSIONAL. Trazabilidad: US014.'
+      parameters:
+      - name: patientId
+        in: path
+        required: true
+        schema: *id003
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationStatus'
+        '401': *id001
+        '403': *id002
+  /internal/v1/patients/{patientId}/integrated-resources:
+    get:
+      summary: Recursos normalizados verificados (hash)
+      operationId: getInternalPatientsPatientidIntegratedResources
+      tags:
+      - Integration
+      description: 'Excluye recursos cuyo hash no coincide (y publica IntegrityDiscrepancyDetectedEvent).
+
+
+        Roles: SERVICE. Trazabilidad: TS007, TS008, TS022.'
+      parameters:
+      - name: patientId
+        in: path
+        required: true
+        schema: *id003
+      - name: type
+        in: query
+        required: false
+        schema: &id005
+          type: string
+      - name: updatedSince
+        in: query
+        required: false
+        schema: &id006
+          type: string
+          format: date-time
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/IntegratedResource'
+        '401': *id001
+  /internal/v1/documents/{documentId}/content:
+    get:
+      summary: Contenido de documento
+      operationId: getInternalDocumentsDocumentidContent
+      tags:
+      - Integration
+      description: 'Roles: SERVICE. Trazabilidad: TS023.'
+      parameters:
+      - name: documentId
+        in: path
+        required: true
+        schema: *id003
+      responses:
+        '200':
+          description: Contenido binario
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '401': *id001
+        '404': *id004
+        '503':
+          description: Servicio externo no disponible (fuente FHIR o IA)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ProblemDetails:
+      type: object
+      properties:
+        type: *id005
+        title: *id005
+        status: &id007
+          type: integer
+        detail: *id005
+        instance: *id005
+        correlationId: *id005
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items: *id005
+          description: Errores de validación por campo
+      required:
+      - type
+      - title
+      - status
+    DocumentType:
+      type: string
+      enum:
+      - DNI
+      - CE
+      - PASSPORT
+    Role:
+      type: string
+      enum:
+      - PATIENT
+      - PROFESSIONAL
+      - ADMIN
+    ClinicalCategory:
+      type: string
+      enum:
+      - ALLERGIES
+      - CONDITIONS
+      - MEDICATIONS
+      - OBSERVATIONS
+      - ENCOUNTERS
+      - DOCUMENTS
+    InformationStatus:
+      type: string
+      enum:
+      - AVAILABLE
+      - PARTIAL
+      - NOT_AVAILABLE
+      - NOT_AUTHORIZED
+      description: NOT_AVAILABLE nunca significa ausencia clínica
+    Provenance:
+      type: object
+      properties:
+        sourceId: *id005
+        establishmentId: *id005
+        establishmentName: *id005
+        recordedAt:
+          oneOf:
+          - *id006
+          - type: 'null'
+        author:
+          oneOf:
+          - *id005
+          - type: 'null'
+        validationStatus:
+          type: string
+          enum:
+          - VALIDATED
+          - NOT_VALIDATED
+          - UNKNOWN
+      required:
+      - sourceId
+      - establishmentName
+    SourceCoverage:
+      type: object
+      properties:
+        sourceId: *id005
+        name: *id005
+        status:
+          type: string
+          enum:
+          - RESPONDED
+          - UNAVAILABLE
+          - ERROR
+          - UPDATING
+        lastUpdatedAt:
+          oneOf:
+          - *id006
+          - type: 'null'
+      required:
+      - sourceId
+      - name
+      - status
+    Coverage:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - COMPLETE
+          - PARTIAL
+          - NONE
+        lastUpdatedAt:
+          oneOf:
+          - *id006
+          - type: 'null'
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/SourceCoverage'
+      required:
+      - status
+      - sources
+    CreateIntegrationRun:
+      type: object
+      properties:
+        patientId: *id003
+      required:
+      - patientId
+    SourceResult:
+      type: object
+      properties:
+        sourceId: *id005
+        name: *id005
+        status:
+          type: string
+          enum:
+          - RESPONDED
+          - UNAVAILABLE
+          - ERROR
+        resourceCount: *id007
+        finishedAt:
+          oneOf:
+          - *id006
+          - type: 'null'
+        errorCode:
+          oneOf:
+          - *id005
+          - type: 'null'
+      required:
+      - sourceId
+      - name
+      - status
+    IntegrationRun:
+      type: object
+      properties:
+        runId: *id003
+        patientId: *id003
+        trigger:
+          type: string
+          enum:
+          - MANUAL
+          - CONSENT_GRANTED
+          - EMERGENCY
+          - SCHEDULED
+        status:
+          type: string
+          enum:
+          - RUNNING
+          - COMPLETED
+          - FAILED
+        coverage:
+          type: string
+          enum:
+          - COMPLETE
+          - PARTIAL
+          - NONE
+        startedAt: *id006
+        finishedAt:
+          oneOf:
+          - *id006
+          - type: 'null'
+      required:
+      - runId
+      - patientId
+      - trigger
+      - status
+      - coverage
+      - startedAt
+    IntegrationStatus:
+      type: object
+      properties:
+        patientId: *id003
+        lastRunId:
+          oneOf:
+          - *id003
+          - type: 'null'
+        coverage:
+          $ref: '#/components/schemas/Coverage'
+      required:
+      - patientId
+      - coverage
+    IntegratedResource:
+      type: object
+      properties:
+        resourceId: *id003
+        resourceType:
+          type: string
+          enum:
+          - AllergyIntolerance
+          - Condition
+          - MedicationStatement
+          - Observation
+          - Encounter
+          - DocumentReference
+        sourceKey:
+          type: object
+          properties:
+            sourceId: *id005
+            fhirId: *id005
+            versionId: *id005
+          required:
+          - sourceId
+          - fhirId
+          - versionId
+        provenance:
+          $ref: '#/components/schemas/Provenance'
+        content:
+          type: object
+          description: Representación normalizada (no FHIR crudo). Ver docs/normalized-resources.md
+        contentHash: *id005
+        integratedAt: *id006
+      required:
+      - resourceId
+      - resourceType
+      - sourceKey
+      - provenance
+      - content
+      - contentHash

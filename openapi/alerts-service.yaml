@@ -1,0 +1,403 @@
+openapi: 3.1.0
+info:
+  title: SaludConecta – Alerts & Inconsistencies
+  version: 1.0.0
+  description: Reglas de inconsistencia, alertas y revisiones.
+servers:
+- url: http://localhost:8080
+  description: API Gateway (rutas /api/v1)
+- url: http://localhost:5105
+  description: Servicio directo (incluye /internal/v1)
+security:
+- bearerAuth: []
+paths:
+  /api/v1/patients/{patientId}/alerts:
+    get:
+      summary: Alertas del paciente (prioridad desc, fecha desc)
+      operationId: getPatientsPatientidAlerts
+      tags:
+      - Alerts
+      description: 'Roles: PROFESSIONAL. Trazabilidad: US021, RF-13.'
+      parameters:
+      - name: patientId
+        in: path
+        required: true
+        schema: &id001
+          type: string
+          format: uuid
+      - name: priority
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - HIGH
+          - MEDIUM
+          - LOW
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - NEW
+          - REVIEWED
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertList'
+        '401': &id002
+          description: No autenticado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403': &id003
+          description: Sin permiso o sin consentimiento vigente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/alerts/{alertId}:
+    get:
+      summary: Detalle de alerta
+      operationId: getAlertsAlertid
+      tags:
+      - Alerts
+      description: 'Roles: PROFESSIONAL. Trazabilidad: US022.'
+      parameters:
+      - name: alertId
+        in: path
+        required: true
+        schema: *id001
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alert'
+        '401': *id002
+        '403': *id003
+        '404': &id004
+          description: No encontrado
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/alerts/{alertId}/evidence:
+    get:
+      summary: Evidencia de la alerta
+      operationId: getAlertsAlertidEvidence
+      tags:
+      - Alerts
+      description: 'Roles: PROFESSIONAL. Trazabilidad: US022.'
+      parameters:
+      - name: alertId
+        in: path
+        required: true
+        schema: *id001
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertEvidence'
+        '401': *id002
+        '403': *id003
+        '404': *id004
+  /api/v1/alerts/{alertId}/reviews:
+    post:
+      summary: Registrar revisión
+      operationId: postAlertsAlertidReviews
+      tags:
+      - Alerts
+      description: 'Roles: PROFESSIONAL. Trazabilidad: US023.'
+      parameters:
+      - name: alertId
+        in: path
+        required: true
+        schema: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReview'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertReview'
+        '400':
+          description: Solicitud inválida
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '401': *id002
+        '403': *id003
+        '404': *id004
+    get:
+      summary: Historial de revisiones
+      operationId: getAlertsAlertidReviews
+      tags:
+      - Alerts
+      description: 'Roles: PROFESSIONAL. Trazabilidad: US023.'
+      parameters:
+      - name: alertId
+        in: path
+        required: true
+        schema: *id001
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AlertReview'
+        '401': *id002
+        '403': *id003
+        '404': *id004
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ProblemDetails:
+      type: object
+      properties:
+        type: &id005
+          type: string
+        title: *id005
+        status: &id007
+          type: integer
+        detail: *id005
+        instance: *id005
+        correlationId: *id005
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items: *id005
+          description: Errores de validación por campo
+      required:
+      - type
+      - title
+      - status
+    DocumentType:
+      type: string
+      enum:
+      - DNI
+      - CE
+      - PASSPORT
+    Role:
+      type: string
+      enum:
+      - PATIENT
+      - PROFESSIONAL
+      - ADMIN
+    ClinicalCategory:
+      type: string
+      enum:
+      - ALLERGIES
+      - CONDITIONS
+      - MEDICATIONS
+      - OBSERVATIONS
+      - ENCOUNTERS
+      - DOCUMENTS
+    InformationStatus:
+      type: string
+      enum:
+      - AVAILABLE
+      - PARTIAL
+      - NOT_AVAILABLE
+      - NOT_AUTHORIZED
+      description: NOT_AVAILABLE nunca significa ausencia clínica
+    Provenance:
+      type: object
+      properties:
+        sourceId: *id005
+        establishmentId: *id005
+        establishmentName: *id005
+        recordedAt:
+          oneOf:
+          - &id006
+            type: string
+            format: date-time
+          - type: 'null'
+        author:
+          oneOf:
+          - *id005
+          - type: 'null'
+        validationStatus:
+          type: string
+          enum:
+          - VALIDATED
+          - NOT_VALIDATED
+          - UNKNOWN
+      required:
+      - sourceId
+      - establishmentName
+    SourceCoverage:
+      type: object
+      properties:
+        sourceId: *id005
+        name: *id005
+        status:
+          type: string
+          enum:
+          - RESPONDED
+          - UNAVAILABLE
+          - ERROR
+          - UPDATING
+        lastUpdatedAt:
+          oneOf:
+          - *id006
+          - type: 'null'
+      required:
+      - sourceId
+      - name
+      - status
+    Coverage:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - COMPLETE
+          - PARTIAL
+          - NONE
+        lastUpdatedAt:
+          oneOf:
+          - *id006
+          - type: 'null'
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/SourceCoverage'
+      required:
+      - status
+      - sources
+    Alert:
+      type: object
+      properties:
+        alertId: *id001
+        patientId: *id001
+        rule:
+          type: object
+          properties:
+            ruleId: *id005
+            version: *id007
+            description: *id005
+          required:
+          - ruleId
+          - version
+          - description
+        priority:
+          type: string
+          enum:
+          - HIGH
+          - MEDIUM
+          - LOW
+        status:
+          type: string
+          enum:
+          - NEW
+          - REVIEWED
+        title:
+          type: string
+          example: Posible alergia a medicamento activo
+        createdAt: *id006
+      required:
+      - alertId
+      - patientId
+      - rule
+      - priority
+      - status
+      - title
+      - createdAt
+    AlertList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Alert'
+        message:
+          oneOf:
+          - type: string
+            example: No se detectaron alertas con las reglas actuales. Esto no descarta riesgos clínicos.
+          - type: 'null'
+      required:
+      - items
+    AlertEvidence:
+      type: array
+      items:
+        type: object
+        properties:
+          resourceId: *id001
+          resourceType: *id005
+          display: *id005
+          value:
+            oneOf:
+            - *id005
+            - type: 'null'
+          date:
+            oneOf:
+            - *id006
+            - type: 'null'
+          provenance:
+            $ref: '#/components/schemas/Provenance'
+        required:
+        - resourceId
+        - resourceType
+        - display
+        - provenance
+    CreateReview:
+      type: object
+      properties:
+        decision:
+          type: string
+          enum:
+          - CONFIRMED
+          - DISMISSED
+          - NEEDS_FOLLOW_UP
+        observation:
+          type: string
+          minLength: 5
+          maxLength: 500
+      required:
+      - decision
+      - observation
+    AlertReview:
+      type: object
+      properties:
+        reviewId: *id001
+        decision: *id005
+        observation: *id005
+        reviewer:
+          type: object
+          properties:
+            id: *id001
+            fullName: *id005
+          required:
+          - id
+          - fullName
+        reviewedAt: *id006
+      required:
+      - reviewId
+      - decision
+      - observation
+      - reviewer
+      - reviewedAt

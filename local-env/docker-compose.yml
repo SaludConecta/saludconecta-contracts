@@ -1,0 +1,168 @@
+# Entorno local completo de SaludConecta (MVP).
+# Estructura esperada: todos los repos clonados lado a lado:
+#   saludconecta/
+#     saludconecta-contracts/   (este repo; ejecutar desde local-env/)
+#     saludconecta-iam-service/ ... saludconecta-anchoring-contract/
+#
+# Infraestructura:        docker compose up -d
+# + blockchain local:     docker compose --profile blockchain up -d
+# + todos los servicios:  docker compose --profile apps --profile blockchain up -d --build
+name: saludconecta
+
+x-dotnet-env: &dotnet-env
+  ASPNETCORE_ENVIRONMENT: Development
+  ASPNETCORE_URLS: http://+:8080
+  RabbitMq__Host: rabbitmq
+  RabbitMq__Username: saludconecta
+  RabbitMq__Password: saludconecta_local
+  Auth__Issuer: saludconecta-iam
+  Auth__Audience: saludconecta-api
+  Auth__JwksUrl: http://iam-service:8080/.well-known/jwks.json
+  Services__Iam: http://iam-service:8080
+  Services__Consent: http://consent-service:8080
+  Services__Integration: http://integration-service:8080
+  Services__Consultation: http://consultation-service:8080
+  Services__Alerts: http://alerts-service:8080
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_local
+    ports: ["5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init-databases.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U postgres"], interval: 5s, retries: 10 }
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    environment:
+      RABBITMQ_DEFAULT_USER: saludconecta
+      RABBITMQ_DEFAULT_PASS: saludconecta_local
+    ports: ["5672:5672", "15672:15672"]   # consola: http://localhost:15672
+    healthcheck: { test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"], interval: 10s, retries: 10 }
+
+  hapi-a:   # Fuente A: C.S. Santa Rosa
+    image: hapiproject/hapi:latest
+    environment: { JAVA_TOOL_OPTIONS: "-Xmx768m" }
+    ports: ["8091:8080"]   # http://localhost:8091/fhir
+
+  hapi-b:   # Fuente B: Hospital Regional (detener para demostrar cobertura parcial)
+    image: hapiproject/hapi:latest
+    environment: { JAVA_TOOL_OPTIONS: "-Xmx768m" }
+    ports: ["8092:8080"]   # http://localhost:8092/fhir
+
+  minio:    # Almacenamiento de objetos (contenido de documentos)
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment: { MINIO_ROOT_USER: saludconecta, MINIO_ROOT_PASSWORD: saludconecta_local }
+    ports: ["9000:9000", "9001:9001"]
+    volumes: [miniodata:/data]
+
+  hardhat:  # Nodo blockchain local + despliegue del contrato de anclaje
+    profiles: [blockchain]
+    image: node:22
+    working_dir: /app
+    volumes: ["../../saludconecta-anchoring-contract:/app"]
+    command: sh -c "npm ci && (npx hardhat node --hostname 0.0.0.0 &) && sleep 10 && npx hardhat run scripts/deploy.ts --network localhost && wait"
+    ports: ["8545:8545"]
+
+  iam-service:
+    profiles: [apps]
+    build: ../../saludconecta-iam-service
+    environment:
+      <<: *dotnet-env
+      ConnectionStrings__Default: Host=postgres;Database=iam_db;Username=iam_user;Password=iam_local
+      Seed__Enabled: "true"
+      Seed__Path: /seed/users.json
+    volumes: ["../seed:/seed:ro"]
+    ports: ["5101:8080"]
+    depends_on: { postgres: { condition: service_healthy }, rabbitmq: { condition: service_healthy } }
+
+  consent-service:
+    profiles: [apps]
+    build: ../../saludconecta-consent-service
+    environment:
+      <<: *dotnet-env
+      ConnectionStrings__Default: Host=postgres;Database=consent_db;Username=consent_user;Password=consent_local
+      ServiceClient__ClientId: consent-service
+      ServiceClient__ClientSecret: local-consent-secret
+      Anchoring__RpcUrl: http://hardhat:8545
+      Anchoring__DeploymentFile: /contract/deployments/localhost.json
+      Anchoring__PrivateKey: "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80"   # cuenta #0 de prueba de Hardhat (pública)
+      Evidence__SigningKeyPath: ""   # vacío en Development = se genera una clave local (nunca en producción)
+      Firebase__CredentialsPath: ""   # vacío = push desactivado (solo bandeja)
+    volumes: ["../../saludconecta-anchoring-contract/deployments:/contract/deployments:ro"]
+    ports: ["5102:8080"]
+    depends_on: { postgres: { condition: service_healthy }, rabbitmq: { condition: service_healthy } }
+
+  integration-service:
+    profiles: [apps]
+    build: ../../saludconecta-integration-service
+    environment:
+      <<: *dotnet-env
+      ConnectionStrings__Default: Host=postgres;Database=integration_db;Username=integration_user;Password=integration_local
+      ServiceClient__ClientId: integration-service
+      ServiceClient__ClientSecret: local-integration-secret
+      Fhir__Sources__0__Id: fuente-a
+      Fhir__Sources__0__Name: C.S. Santa Rosa
+      Fhir__Sources__0__BaseUrl: http://hapi-a:8080/fhir
+      Fhir__Sources__0__EstablishmentId: 11111111-0000-0000-0000-000000000001
+      Fhir__Sources__1__Id: fuente-b
+      Fhir__Sources__1__Name: Hospital Regional
+      Fhir__Sources__1__BaseUrl: http://hapi-b:8080/fhir
+      Fhir__Sources__1__EstablishmentId: 11111111-0000-0000-0000-000000000002
+      Storage__Endpoint: http://minio:9000
+      Storage__AccessKey: saludconecta
+      Storage__SecretKey: saludconecta_local
+      Storage__Bucket: clinical-documents
+    ports: ["5103:8080"]
+    depends_on: { postgres: { condition: service_healthy }, rabbitmq: { condition: service_healthy } }
+
+  consultation-service:
+    profiles: [apps]
+    build: ../../saludconecta-consultation-service
+    environment:
+      <<: *dotnet-env
+      ConnectionStrings__Default: Host=postgres;Database=consultation_db;Username=consultation_user;Password=consultation_local
+      ServiceClient__ClientId: consultation-service
+      ServiceClient__ClientSecret: local-consultation-secret
+      Assistant__Provider: Fake          # Fake | External (proveedor por definir)
+      Assistant__MonthlyBudgetUsd: "300"
+    ports: ["5104:8080"]
+    depends_on: { postgres: { condition: service_healthy }, rabbitmq: { condition: service_healthy } }
+
+  alerts-service:
+    profiles: [apps]
+    build: ../../saludconecta-alerts-service
+    environment:
+      <<: *dotnet-env
+      ConnectionStrings__Default: Host=postgres;Database=alerts_db;Username=alerts_user;Password=alerts_local
+      ServiceClient__ClientId: alerts-service
+      ServiceClient__ClientSecret: local-alerts-secret
+    ports: ["5105:8080"]
+    depends_on: { postgres: { condition: service_healthy }, rabbitmq: { condition: service_healthy } }
+
+  api-gateway:
+    profiles: [apps]
+    build: ../../saludconecta-api-gateway
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      Auth__JwksUrl: http://iam-service:8080/.well-known/jwks.json
+      Auth__Issuer: saludconecta-iam
+      Auth__Audience: saludconecta-api
+      Cors__AllowedOrigins__0: http://localhost:4200
+      ReverseProxy__Clusters__iam__Destinations__d1__Address: http://iam-service:8080
+      ReverseProxy__Clusters__consent__Destinations__d1__Address: http://consent-service:8080
+      ReverseProxy__Clusters__integration__Destinations__d1__Address: http://integration-service:8080
+      ReverseProxy__Clusters__consultation__Destinations__d1__Address: http://consultation-service:8080
+      ReverseProxy__Clusters__alerts__Destinations__d1__Address: http://alerts-service:8080
+    ports: ["8080:8080"]
+    depends_on: [iam-service, consent-service, integration-service, consultation-service, alerts-service]
+
+volumes:
+  pgdata:
+  miniodata:
