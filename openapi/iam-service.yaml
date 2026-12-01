@@ -320,11 +320,19 @@ paths:
       operationId: getInternalUsersUserid
       tags:
       - IAM
-      description: 'Roles: SERVICE. Trazabilidad: US027.'
+      description: >-
+        Roles: SERVICE. Trazabilidad: US027.
+        `userId` puede ser el `accountId` de cualquier cuenta o el `patientId` de un
+        paciente conocido (con o sin cuenta). Si es el `patientId` de un paciente con
+        cuenta, la respuesta es la de esa cuenta: `userId` = `accountId` (distinto del
+        `patientId`). Para identificar al paciente, el consumidor debe leer `patientId`,
+        `documentType` y `documentNumber`, no `userId`. Responde 404 si el id no
+        corresponde a ninguna cuenta ni a ningún paciente conocido.
       parameters:
       - name: userId
         in: path
         required: true
+        description: accountId o patientId.
         schema: *id007
       responses:
         '200':
@@ -768,7 +776,10 @@ components:
     InternalUser:
       type: object
       properties:
-        userId: *id007
+        userId:
+          allOf:
+          - *id007
+          description: accountId si el usuario tiene cuenta; patientId si es un paciente conocido sin cuenta (hasAccount=false).
         role:
           $ref: '#/components/schemas/Role'
         fullName: *id004
